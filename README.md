@@ -1,2 +1,6 @@
-# life-quest-app
-LifeQuest iPhone app entry page (no personal data)
+# ライフクエスト（iPhoneアプリ版の入り口）
+
+ホーム画面に追加して使う、ライフクエストの入り口ページ。
+データはここには入っていない。Googleスプレッドシートにあり、合言葉を知っているアプリからしか読み書きできない。
+
+使い方：iPhoneのSafariでこのページを開く → 共有 →「ホーム画面に追加」→ 初回だけ合言葉を入れる。

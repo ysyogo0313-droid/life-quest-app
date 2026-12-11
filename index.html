@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="ライフクエスト">
+  <meta name="theme-color" content="#000000">
+  <title>ライフクエスト</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #000;
+      color: #fff;
+      font-family: 'DotGothic16', monospace;
+      font-size: 16px;
+      line-height: 1.6;
+    }
+    .wrap { max-width: 520px; margin: 0 auto; padding: 16px 16px 120px; }
+    body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+    h1 { font-size: 22px; text-align: center; letter-spacing: 4px; margin: 8px 0 16px; }
+
+    /* ドラクエ風の白わくウィンドウ */
+    .win {
+      border: 4px solid #fff;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      background: #000;
+    }
+    .win-title { color: #aaa; font-size: 13px; margin-bottom: 4px; }
+
+    .status-row { display: flex; justify-content: space-between; align-items: baseline; }
+    .lv { font-size: 22px; }
+    .bar { height: 14px; border: 2px solid #fff; margin-top: 6px; }
+    .bar > div { height: 100%; width: 0; background: #39f; transition: width .6s steps(12); }
+    .small { font-size: 13px; color: #ccc; }
+
+    input, select, button {
+      font-family: inherit;
+      font-size: 16px; /* 16px未満だとiPhoneで勝手に拡大される */
+      color: #fff;
+      background: #000;
+      border: 2px solid #fff;
+      border-radius: 4px;
+      padding: 8px 10px;
+    }
+    input { width: 100%; margin-bottom: 8px; }
+    .row { display: flex; gap: 8px; }
+    .row select { flex: 1; }
+    button { cursor: pointer; }
+    button:active, button:hover { background: #fff; color: #000; }
+    button:disabled { opacity: .4; }
+
+    .task { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed #444; }
+    .task:last-child { border-bottom: none; }
+    .task .name { flex: 1; word-break: break-all; }
+    .task .name::before { content: '▶ '; color: #888; }
+    .xp { color: #ff0; font-size: 13px; white-space: nowrap; }
+    .del { border: none; color: #666; padding: 4px 6px; }
+    .empty { color: #777; text-align: center; padding: 8px 0; }
+    .streak { color: #f93; font-size: 13px; white-space: nowrap; }
+    .task.done .name { color: #666; text-decoration: line-through; }
+    .task.done .name::before { content: '✓ '; color: #3c6; }
+    .cleared { color: #3c6; font-size: 13px; white-space: nowrap; padding: 0 4px; }
+
+    /* 下に出るメッセージウィンドウ */
+    .msg {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 488px;
+      display: none;
+      margin: 0;
+      cursor: pointer;
+    }
+    .gold { color: #ff0; }
+    .loading { color: #888; text-align: center; }
+
+    /* キャラのドット絵 */
+    .hero { display: flex; gap: 12px; align-items: center; }
+    .hero-info { flex: 1; min-width: 0; }
+    #heroCanvas {
+      width: 96px;
+      height: 96px;
+      image-rendering: pixelated; /* ドットをぼかさずに拡大する */
+      background: #0b1a3a;
+      border: 2px solid #555;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .hero-title { color: #ffd; font-size: 14px; }
+    .lv { white-space: nowrap; }
+    .next-stage { color: #8cf; font-size: 12px; }
+
+    /* メインクエスト */
+    .goal { padding: 10px 0; border-bottom: 1px dashed #444; }
+    .goal:last-child { border-bottom: none; }
+    .goal-head { display: flex; justify-content: space-between; align-items: baseline; cursor: pointer; gap: 8px; }
+    .goal-name { color: #ffd; }
+    .goal-count { color: #8cf; font-size: 13px; white-space: nowrap; }
+    .gbar { height: 10px; border: 2px solid #fff; margin: 4px 0 2px; }
+    .gbar > div { height: 100%; background: #f93; }
+    .goal.clear .gbar > div { background: #ff0; }
+    .next-label { color: #f93; font-size: 13px; white-space: nowrap; }
+    .goal .task .name::before { content: ''; }
+    .goal-note { color: #aaa; font-size: 13px; margin: 6px 0 2px; }
+    .road { margin: 4px 0 0 4px; }
+    .road .task { padding: 4px 0; border-bottom: none; }
+    .road .done { color: #777; }
+    .road .task .name.done::before { content: '✓ '; color: #3c6; }
+    .road .now { color: #fff; }
+    .road .task .name.now::before { content: '▶ '; color: #f93; }
+    .road .later { color: #bbb; }
+    .road .task .name.later::before { content: '・ '; color: #666; }
+    .goal-tools { display: flex; gap: 8px; margin-top: 6px; }
+    .goal-tools input { margin: 0; }
+    .goal-tools { flex-wrap: wrap; }
+    .goal-tools input { flex: 1 1 160px; }
+    .goal-tools select { flex: 1 1 160px; min-width: 0; font-size: 14px; }
+    .goal-tools button { white-space: nowrap; }
+    .danger { border-color: #844; color: #c88; font-size: 13px; padding: 4px 8px; margin-top: 6px; }
+    .add-goal summary { cursor: pointer; color: #8cf; font-size: 14px; margin-top: 8px; }
+    /* ---------- 画面の広さで並べ方を変える ---------- */
+    /* スマホ：1列。列の箱は無視して、ウィンドウをこの順番で並べる */
+    .layout { display: flex; flex-direction: column; }
+    .col { display: contents; }
+    .w-status { order: 1; } .w-goals { order: 2; } .w-new { order: 3; } .w-habits { order: 4; }
+    .w-tasks { order: 5; } .w-rewards { order: 6; }
+
+    /* タブレット・小さめのパソコン：2列（ショップは下） */
+    @media (min-width: 900px) {
+      .wrap { max-width: 1400px; padding: 24px 24px 120px; }
+      h1 { font-size: 28px; margin: 8px 0 24px; }
+      .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; align-items: start; }
+      .col { display: block; }
+      .col-c { grid-column: 1 / -1; }
+      #heroCanvas { width: 128px; height: 128px; }
+    }
+
+    /* 大きいパソコン：3列（左：じぶん／まんなか：もくひょう／右：ショップ） */
+    @media (min-width: 1280px) {
+      .layout { grid-template-columns: 380px 1fr 380px; }
+      .col-c { grid-column: auto; }
+    }
+
+    /* ---------- タイトル画面 ---------- */
+    .title-screen {
+      position: fixed; inset: 0; z-index: 100;
+      background: #000; overflow-y: auto;
+      display: flex; justify-content: center;
+    }
+    .title-screen.hide { display: none; }
+    .title-inner { width: 100%; max-width: 720px; padding: 28px 16px 40px; text-align: center; }
+    .title-logo { font-size: 34px; letter-spacing: 6px; margin: 8px 0 4px; color: #fff; text-shadow: 3px 3px 0 #39f; }
+    .title-sub { color: #888; font-size: 13px; margin-bottom: 18px; }
+    #titleHero { width: 128px; height: 128px; image-rendering: pixelated; }
+    .title-name { margin: 4px 0 18px; }
+    .big-goal { text-align: left; }
+    .big-goal-label { color: #f93; font-size: 13px; text-align: center; letter-spacing: 2px; }
+    .big-goal-text { font-size: 22px; color: #ff0; text-align: center; margin: 8px 0; line-height: 1.5; word-break: break-all; }
+    .big-goal-empty { color: #777; font-size: 16px; }
+    .big-goal-edit { display: none; margin-top: 8px; }
+    .big-goal-edit.show { display: block; }
+    .big-goal-edit textarea {
+      width: 100%; min-height: 70px; font-family: inherit; font-size: 16px;
+      color: #fff; background: #000; border: 2px solid #fff; border-radius: 4px; padding: 8px;
+    }
+    .link-btn { border: none; color: #8cf; font-size: 13px; padding: 2px 6px; }
+    .title-goals { text-align: left; }
+    .tg { padding: 8px 0; border-bottom: 1px dashed #444; }
+    .tg:last-child { border-bottom: none; }
+    .tg-head { display: flex; justify-content: space-between; gap: 8px; }
+    .tg-next { color: #aaa; font-size: 13px; }
+    .start-btn {
+      font-size: 20px; padding: 12px 28px; margin-top: 8px;
+      border: 4px solid #fff; border-radius: 10px; letter-spacing: 2px;
+    }
+    .start-btn::before { content: '▶ '; animation: blink 1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    @media (min-width: 900px) {
+      .title-inner { max-width: 960px; padding-top: 40px; }
+      .title-logo { font-size: 44px; }
+      .big-goal-text { font-size: 30px; }
+      .title-goals .tg-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+    }
+
+    /* ---------- 合言葉 ---------- */
+    .token-area { margin-top: 28px; }
+    .token-box { display: none; margin-top: 8px; }
+    .token-box.show { display: block; }
+    .token-box code { display: block; word-break: break-all; color: #ff0; margin: 6px 0; font-size: 14px; }
+    .token-setup {
+      display: none; position: fixed; inset: 0; z-index: 200;
+      background: #000; padding: 80px 16px 16px;
+    }
+    .token-setup.show { display: block; }
+  </style>
+</head>
+<body>
+  <!-- タイトル画面（さいしょに出る） -->
+  <div id="title" class="title-screen">
+    <div class="title-inner">
+      <div class="title-logo">ライフクエスト</div>
+      <div class="title-sub" id="titleSub">&nbsp;</div>
+      <canvas id="titleHero" width="32" height="32"></canvas>
+      <div class="title-name"><span id="titleName"></span>　<span id="titleLv">Lv -</span></div>
+
+      <div class="win big-goal">
+        <div class="big-goal-label">★ でっかい もくひょう ★</div>
+        <div class="big-goal-text" id="bigGoalText"><span class="big-goal-empty">よみこみちゅう…</span></div>
+        <div style="text-align: center;"><button class="link-btn" onclick="toggleBigGoalEdit()">かきかえる</button></div>
+        <div class="big-goal-edit" id="bigGoalEdit">
+          <textarea id="bigGoalInput" maxlength="200" placeholder="れい：大学在学中に起業して、自分の力で生きていく"></textarea>
+          <div style="text-align: right; margin-top: 6px;"><button id="bigGoalBtn" onclick="saveBigGoal()">ほぞん</button></div>
+        </div>
+      </div>
+
+      <div class="win title-goals">
+        <div class="win-title">いまの もくひょう</div>
+        <div class="tg-list" id="titleGoals"><div class="loading">よみこみちゅう…</div></div>
+      </div>
+
+      <button class="start-btn" id="startBtn" onclick="startGame()">ぼうけんを はじめる</button>
+
+      <div class="token-area" id="tokenArea">
+        <button class="link-btn" onclick="showMyToken()">📱 iPhoneアプリの あいことばを みる</button>
+        <div class="token-box">
+          <div class="small">iPhoneアプリを はじめて ひらいたときに、これを いれてね（ほかの人には おしえないこと）</div>
+          <code id="myToken"></code>
+          <button class="link-btn" onclick="copyMyToken()">コピー</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- iPhoneアプリ：合言葉の入力 -->
+  <div id="tokenSetup" class="token-setup">
+    <div class="win" style="max-width: 420px; margin: 0 auto;">
+      <div class="win-title">あいことば</div>
+      <p class="small">パソコンの ブラウザで いつもの ライフクエストを ひらいて、タイトル画面の「iPhoneアプリの あいことばを みる」で でてくる ことばを いれてください。</p>
+      <div class="small gold" id="tokenMsg"></div>
+      <input id="tokenInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="あいことば">
+      <div style="text-align: right;"><button onclick="saveToken()">ほぞん</button></div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <h1>ライフクエスト</h1>
+
+    <div class="layout">
+      <div class="col col-a">
+        <!-- ステータス -->
+        <div class="win w-status">
+          <div class="win-title">ステータス</div>
+          <div class="hero">
+            <canvas id="heroCanvas" width="32" height="32"></canvas>
+            <div class="hero-info">
+              <div class="status-row">
+                <span class="hero-title" id="heroTitle"></span>
+                <span class="lv">Lv <span id="lv">-</span></span>
+              </div>
+              <div class="bar"><div id="bar"></div></div>
+              <div class="small">けいけんち <span id="cur">0</span> / <span id="next">0</span>　（ごうけい <span id="total">0</span>）</div>
+              <div class="status-row small" style="margin-top: 4px;">
+                <span>こうげき <span id="atk">0</span>　ぼうぎょ <span id="def">0</span></span>
+                <span class="gold" style="font-size: 16px;"><span id="gold">0</span> G</span>
+              </div>
+              <div class="next-stage" id="nextStage"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- タスク追加 -->
+        <div class="win w-new">
+          <div class="win-title">あたらしい クエスト</div>
+          <input id="name" type="text" maxlength="100" placeholder="たとえば：へやを そうじする">
+          <div class="row" style="margin-bottom: 8px;">
+            <select id="type">
+              <option value="once">いちどだけ（やること）</option>
+              <option value="daily">まいにち（しゅうかん）</option>
+            </select>
+          </div>
+          <div class="row">
+            <select id="diff">
+              <option value="easy">かんたん（10）</option>
+              <option value="normal" selected>ふつう（20）</option>
+              <option value="hard">むずかしい（40）</option>
+            </select>
+            <button id="addBtn" onclick="addTask()">ついか</button>
+          </div>
+        </div>
+
+        <!-- 習慣の一覧 -->
+        <div class="win w-habits">
+          <div class="win-title">まいにちの クエスト　<span class="small">（まいにち 0じに ふっかつ）</span></div>
+          <div id="habits"><div class="loading">よみこみちゅう…</div></div>
+        </div>
+      </div>
+      <div class="col col-b">
+        <!-- メインクエスト（目標） -->
+        <div class="win w-goals">
+          <div class="win-title">メインクエスト　<span class="small">（もくひょうを おすと みちのりが ひらく）</span></div>
+          <div id="goals"><div class="loading">よみこみちゅう…</div></div>
+          <details class="add-goal">
+            <summary>＋ あたらしい もくひょう</summary>
+            <input id="goalName" type="text" maxlength="100" placeholder="もくひょう（れい：TOEIC 800てん）" style="margin-top: 8px;">
+            <div class="row">
+              <input id="goalNote" type="text" maxlength="200" placeholder="きげん・メモ（なくてもOK）" style="margin: 0;">
+              <button id="goalBtn" onclick="addGoal()">ついか</button>
+            </div>
+          </details>
+        </div>
+
+        <!-- やることリスト -->
+        <div class="win w-tasks">
+          <div class="win-title">ふつうの クエスト</div>
+          <div id="list"><div class="loading">よみこみちゅう…</div></div>
+        </div>
+      </div>
+      <div class="col col-c">
+        <!-- ご褒美ショップ -->
+        <div class="win w-rewards">
+          <div class="win-title">ごほうび ショップ</div>
+          <div id="rewards"><div class="loading">よみこみちゅう…</div></div>
+          <div class="row" style="margin-top: 10px;">
+            <input id="rewardName" type="text" maxlength="100" placeholder="ごほうび（れい：ケーキ）" style="flex: 2; margin: 0;">
+            <input id="rewardPrice" type="number" min="1" inputmode="numeric" placeholder="ねだん" style="flex: 1; margin: 0; min-width: 0;">
+            <button id="rewardBtn" onclick="addReward()">ならべる</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="msg" class="win msg" onclick="hideMsg()"></div>
+
+  <script>
+    let state = { heroName: '', bigGoal: '', goals: [], habits: [], tasks: [], rewards: [], totalXp: 0, gold: 0 };
+    const openGoals = {}; // みちのりを ひらいている もくひょう
+
+    // ---------- ドット絵（32×32マス） ----------
+    // 絵は文字で描いてある（. はとうめい）。K=りんかく H/h/I=かみ S/s=はだ W=め
+    // C/c/L=ふく（よろいで色が変わる） R/r=マント B=ベルト Y=バックル P/p=ズボン F/f=くつ
+    const BASE_SPRITE = [
+      '................................',
+      '................................',
+      '............KKKKKKKK............',
+      '..........KKHHIIHHHHKK..........',
+      '.........KHHHIIIHHHHHHK.........',
+      '........KHHHHIIHHHHHHhhK........',
+      '........KHHHHHHHHHHHHhhK........',
+      '.......KHHHHHHHHHHHHHHhhK.......',
+      '.......KHHhHHHHHHHHHHhhhK.......',
+      '.......KHhSSSHHSSSSSHHhhK.......',
+      '.......KhSSSSSSSSSSSSSShK.......',
+      '.......KhSSKKSSSSSSKKSShK.......',
+      '.......KSSSWKSSSSSSWKSSsK.......',
+      '........KSSSSSSSSSSSSSsK........',
+      '........KSSSSSSssSSSSSsK........',
+      '.........KSSSSSSSSSSSsK.........',
+      '..........KKSSSSSSSSKK..........',
+      '.......KKKRKKKsssKKKKRKKK.......',
+      '......KRRKLLCCCCCCCCcKRRrK......',
+      '.....KRRKSKLCCCCCCCccKSKrrK.....',
+      '.....KRKSSKLCCCCCCCccKSSKrK.....',
+      '.....KRKSSKLCCCCCCCccKSSKrK.....',
+      '.....KRKSsKCCCCCCCCccKsSKrK.....',
+      '.....KRRKKKBBBBYYBBBBKKKrrK.....',
+      '.....KRRRKKPPPPPPPPPpKKrrrK.....',
+      '......KRRRKPPPPKPPPPpKrrrK......',
+      '......KRRRKPPPpKPPPppKrrrK......',
+      '.......KRRKPPPpKPPPppKrrK.......',
+      '........KKKFFFfKFFFffKKK........',
+      '..........KFFFfKFFFffK..........',
+      '..........KKKKKKKKKKKK..........',
+      '................................',
+    ];
+    const BASE_COLORS = {"K": "#1a1020", "H": "#7a3f1c", "h": "#4e2410", "I": "#b8682e", "S": "#f7c9a0", "s": "#d99a72", "W": "#ffffff", "R": "#c0392b", "r": "#7b1f17", "B": "#4a2a12", "Y": "#f2c94c", "P": "#2c3470", "p": "#1b2048", "F": "#5a3418", "f": "#38200e"};
+
+    // よろいの色（なにも着ていないときは「ぬののふく」の青）
+    const ARMOR_COLORS = {
+      none: {"C": "#3a6fd8", "c": "#244a9c", "L": "#7aa6f0"},
+      leather: {"C": "#8b5a2b", "c": "#5e3a18", "L": "#b98250"},
+      iron: {"C": "#9aa4ad", "c": "#5f6b75", "L": "#dfe6ec"},
+      light: {"C": "#f2c94c", "c": "#b8902a", "L": "#fff3b0"},
+    };
+
+    // かぶと・ぶきは、上からかさねて描く（行番号: その行の絵）
+    const OVERLAYS = {
+      cap: {
+        rows: {
+          2: '............KKKKKKKK............',
+          3: '..........KKLLLLLLLLKK..........',
+          4: '.........KLLLMLLLLLLLLK.........',
+          5: '........KLLLMMLLLLLLLLlK........',
+          6: '........KLLLLLLLLLLLLLlK........',
+          7: '.......KKKKKKKKKKKKKKKKKK.......',
+          8: '.......KDDDDDDDDDDDDDDDDK.......',
+          9: '.......KKKKKKKKKKKKKKKKKK.......',
+        },
+        colors: {"K": "#1a1020", "L": "#8b5a2b", "l": "#5e3a18", "M": "#b98250", "D": "#4a2a12"},
+      },
+      helm: {
+        rows: {
+          0: '...............KK...............',
+          1: '..............KMMK..............',
+          2: '............KKKMMKKK............',
+          3: '..........KKMMMMMMmmKK..........',
+          4: '.........KMMLLMMMMMMmmK.........',
+          5: '........KMMLLMMMMMMMmmmK........',
+          6: '........KMMMMMMMMMMMMmmK........',
+          7: '.......KMMMMMMMMMMMMMMmmK.......',
+          8: '.......KDDDDDDDDDDDDDDDDK.......',
+          9: '.......KmK............KmK.......',
+          10: '.......KmK............KmK.......',
+        },
+        colors: {"K": "#1a1020", "M": "#aab4bd", "m": "#6d7983", "L": "#eef3f6", "D": "#4c5660"},
+      },
+      dragonhelm: {
+        rows: {
+          0: '....KK....................KK....',
+          1: '....KWK..................KWK....',
+          2: '.....KWK....KKKKKKKK....KWK.....',
+          3: '.....KWWKKKKYYYYYYYYKKKKWWK.....',
+          4: '......KWWKYYLLYYYYYYYyKWWK......',
+          5: '.......KKYYLLYYYRRYYYyyKK.......',
+          6: '........KYYYYYYRrrRYYyyK........',
+          7: '.......KYYYYYYYYRRYYYYyyK.......',
+          8: '.......KDDDDDDDDDDDDDDDDK.......',
+          9: '.......KyK............KyK.......',
+          10: '.......KyK............KyK.......',
+        },
+        colors: {"K": "#1a1020", "W": "#f4f4f4", "Y": "#f2c94c", "y": "#b8902a", "L": "#fff3b0", "R": "#e74c3c", "r": "#8e1b12", "D": "#7a5a14"},
+      },
+      club: {
+        rows: {
+          11: '......................KKKK......',
+          12: '.....................KWWWwK.....',
+          13: '.....................KWMWwK.....',
+          14: '.....................KWWWwK.....',
+          15: '......................KWwK......',
+          16: '......................KWwK......',
+          17: '......................KWwK......',
+          18: '......................KWwK......',
+          19: '......................KWwK......',
+          20: '......................KWwK......',
+          21: '......................KWwK......',
+          22: '.....................KSWwsK.....',
+          23: '......................KKKK......',
+        },
+        colors: {"K": "#1a1020", "W": "#9a6432", "w": "#5e3a18", "M": "#3e200c", "S": "#f7c9a0", "s": "#d99a72"},
+      },
+      copper: {
+        rows: {
+          7: '........................KK......',
+          8: '.......................KZXK.....',
+          9: '.......................KZXK.....',
+          10: '.......................KZXK.....',
+          11: '.......................KZXK.....',
+          12: '.......................KZXK.....',
+          13: '.......................KZXK.....',
+          14: '.......................KZXK.....',
+          15: '......................KZXxK.....',
+          16: '......................KZXxK.....',
+          17: '......................KZXxK.....',
+          18: '......................KZXxK.....',
+          19: '....................KKGGGGgKK...',
+          20: '....................KGGGGGggK...',
+          21: '....................KKKNnKKKK...',
+          22: '.....................KSNnsK.....',
+          23: '......................KNnK......',
+          24: '......................KGgK......',
+          25: '......................KKKK......',
+        },
+        colors: {"K": "#1a1020", "X": "#d9904f", "x": "#9a5a25", "Z": "#f6c08a", "G": "#c9a227", "g": "#8a6a12", "N": "#6b3a1e", "n": "#3e200c", "S": "#f7c9a0", "s": "#d99a72"},
+      },
+      steel: {
+        rows: {
+          7: '........................KK......',
+          8: '.......................KZXK.....',
+          9: '.......................KZXK.....',
+          10: '.......................KZXK.....',
+          11: '.......................KZXK.....',
+          12: '.......................KZXK.....',
+          13: '.......................KZXK.....',
+          14: '.......................KZXK.....',
+          15: '......................KZXxK.....',
+          16: '......................KZXxK.....',
+          17: '......................KZXxK.....',
+          18: '......................KZXxK.....',
+          19: '....................KKGGGGgKK...',
+          20: '....................KGGGGGggK...',
+          21: '....................KKKNnKKKK...',
+          22: '.....................KSNnsK.....',
+          23: '......................KNnK......',
+          24: '......................KGgK......',
+          25: '......................KKKK......',
+        },
+        colors: {"K": "#1a1020", "X": "#c9d1d9", "x": "#7d8a96", "Z": "#ffffff", "G": "#c9a227", "g": "#8a6a12", "N": "#6b3a1e", "n": "#3e200c", "S": "#f7c9a0", "s": "#d99a72"},
+      },
+      flame: {
+        rows: {
+          7: '........................KK......',
+          8: '.......................KZXK.....',
+          9: '.......................KZXK.....',
+          10: '.......................KZXK.....',
+          11: '.......................KZXK.....',
+          12: '.......................KZXK.....',
+          13: '.......................KZXK.....',
+          14: '.......................KZXK.....',
+          15: '......................KZXxK.....',
+          16: '......................KZXxK.....',
+          17: '......................KZXxK.....',
+          18: '......................KZXxK.....',
+          19: '....................KKGGGGgKK...',
+          20: '....................KGGGGGggK...',
+          21: '....................KKKNnKKKK...',
+          22: '.....................KSNnsK.....',
+          23: '......................KNnK......',
+          24: '......................KGgK......',
+          25: '......................KKKK......',
+        },
+        colors: {"K": "#1a1020", "X": "#e74c3c", "x": "#a52a1c", "Z": "#ffd166", "G": "#f2c94c", "g": "#b8902a", "N": "#6b3a1e", "n": "#3e200c", "S": "#f7c9a0", "s": "#d99a72"},
+      },
+    };
+
+    // 1枚の絵（文字の行）を、色の表を使ってキャンバスに描く
+    function drawRows(ctx, rows, colors) {
+      Object.keys(rows).forEach(function (y) {
+        const line = rows[y];
+        for (let x = 0; x < line.length; x++) {
+          const color = colors[line[x]];
+          if (color) {
+            ctx.fillStyle = color;
+            ctx.fillRect(x, Number(y), 1, 1);
+          }
+        }
+      });
+    }
+
+
+    // レベルで変わる すがた（lv＝この すがたに なるレベル）
+    const HERO_STAGES = [
+      { lv: 1,  head: null,         body: 'none',    weapon: null,     atk: 0,  def: 0 },
+      { lv: 3,  head: null,         body: 'none',    weapon: 'club',   atk: 3,  def: 0 },
+      { lv: 5,  head: 'cap',        body: 'leather', weapon: 'copper', atk: 8,  def: 6 },
+      { lv: 8,  head: 'helm',       body: 'iron',    weapon: 'steel',  atk: 18, def: 16 },
+      { lv: 12, head: 'dragonhelm', body: 'light',   weapon: 'flame',  atk: 35, def: 40 },
+    ];
+
+    // そのレベルの すがた
+    function stageOf(level) {
+      let stage = HERO_STAGES[0];
+      HERO_STAGES.forEach(function (s) { if (level >= s.lv) stage = s; });
+      return stage;
+    }
+
+    // つぎの すがた（もう最後なら null）
+    function nextStageOf(level) {
+      return HERO_STAGES.find(function (s) { return s.lv > level; }) || null;
+    }
+
+    // 今のレベルの すがたで、キャラを描き直す
+    function drawHero(level, canvasId) {
+      const ctx = document.getElementById(canvasId || 'heroCanvas').getContext('2d');
+      ctx.clearRect(0, 0, 32, 32);
+      const st = stageOf(level);
+      const worn = { head: st.head, body: st.body, weapon: st.weapon };
+
+      const armor = ARMOR_COLORS[worn.body] || ARMOR_COLORS.none;
+      drawRows(ctx, BASE_SPRITE, Object.assign({}, BASE_COLORS, armor));
+      if (worn.head && OVERLAYS[worn.head]) drawRows(ctx, OVERLAYS[worn.head].rows, OVERLAYS[worn.head].colors);
+      if (worn.weapon && OVERLAYS[worn.weapon]) drawRows(ctx, OVERLAYS[worn.weapon].rows, OVERLAYS[worn.weapon].colors);
+    }
+    let msgTimer = null;
+
+    // 合計経験値からレベルを計算する
+    // Lv1→2に50、Lv2→3に100、Lv3→4に150…と、だんだん必要な量が増える
+    function levelInfo(total) {
+      let level = 1;
+      let need = 50;
+      let rest = total;
+      while (rest >= need) {
+        rest -= need;
+        level++;
+        need = level * 50;
+      }
+      return { level: level, current: rest, next: need };
+    }
+
+    // 文字を安全に画面に出すための変換
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    // 画面を今のデータで描き直す
+    function render() {
+      const info = levelInfo(state.totalXp);
+      document.getElementById('lv').textContent = info.level;
+      document.getElementById('cur').textContent = info.current;
+      document.getElementById('next').textContent = info.next;
+      document.getElementById('total').textContent = state.totalXp;
+      document.getElementById('bar').style.width = (info.current / info.next * 100) + '%';
+      document.getElementById('gold').textContent = state.gold;
+
+      // つよさ：レベルの分 ＋ すがたの分
+      const stage = stageOf(info.level);
+      const nextStage = nextStageOf(info.level);
+      document.getElementById('atk').textContent = info.level * 2 + stage.atk;
+      document.getElementById('def').textContent = info.level + stage.def;
+      document.getElementById('nextStage').textContent = nextStage
+        ? 'つぎの すがたまで：Lv' + nextStage.lv
+        : 'さいごの すがたに たどりついた！';
+      drawHero(info.level);
+      renderTitle(info);
+
+      // メインクエスト
+      const goalsEl = document.getElementById('goals');
+      if (state.goals.length === 0) {
+        goalsEl.innerHTML = '<div class="empty">もくひょうを ついかしよう</div>';
+      } else {
+        goalsEl.innerHTML = state.goals.map(renderGoal).join('');
+      }
+
+      // ごほうびショップ
+      const rewardsEl = document.getElementById('rewards');
+      if (state.rewards.length === 0) {
+        rewardsEl.innerHTML = '<div class="empty">ごほうびを ならべよう</div>';
+      } else {
+        rewardsEl.innerHTML = state.rewards.map(function (r) {
+          const canBuy = state.gold >= r.price;
+          return '<div class="task">'
+            + '<span class="name">' + esc(r.name) + '</span>'
+            + '<span class="xp">' + r.price + ' G</span>'
+            + '<button onclick="buyReward(\'' + r.id + '\', this)"' + (canBuy ? '' : ' disabled') + '>かう</button>'
+            + '<button class="del" onclick="deleteReward(\'' + r.id + '\', this)" title="けす">✕</button>'
+            + '</div>';
+        }).join('');
+      }
+
+      // まいにちのクエスト
+      const habitsEl = document.getElementById('habits');
+      if (state.habits.length === 0) {
+        habitsEl.innerHTML = '<div class="empty">まいにちの クエストは ありません</div>';
+      } else {
+        habitsEl.innerHTML = state.habits.map(function (h) {
+          const streak = h.streak > 0
+            ? '<span class="streak">れんぞく ' + h.streak + 'にち</span>'
+            : '';
+          const action = h.doneToday
+            ? '<span class="cleared">たっせい</span>'
+            : '<button onclick="completeHabit(\'' + h.id + '\', this)">たおす</button>';
+          return '<div class="task' + (h.doneToday ? ' done' : '') + '">'
+            + '<span class="name">' + esc(h.name) + '</span>'
+            + streak
+            + '<span class="xp">+' + h.xp + '</span>'
+            + action
+            + '<button class="del" onclick="deleteHabit(\'' + h.id + '\', this)" title="けす">✕</button>'
+            + '</div>';
+        }).join('');
+      }
+
+      // ふつうのクエスト
+      const list = document.getElementById('list');
+      if (state.tasks.length === 0) {
+        list.innerHTML = '<div class="empty">クエストは ありません</div>';
+        return;
+      }
+      list.innerHTML = state.tasks.map(function (t) {
+        return '<div class="task">'
+          + '<span class="name">' + esc(t.name) + '</span>'
+          + '<span class="xp">+' + t.xp + '</span>'
+          + '<button onclick="completeTask(\'' + t.id + '\', this)">たおす</button>'
+          + '<button class="del" onclick="deleteTask(\'' + t.id + '\', this)" title="けす">✕</button>'
+          + '</div>';
+      }).join('');
+    }
+
+    // もくひょう1つ分の表示
+    function renderGoal(g) {
+      const doneCount = g.steps.filter(function (s) { return s.done; }).length;
+      const total = g.steps.length;
+      const pct = total ? Math.round(doneCount / total * 100) : 0;
+      const next = g.steps.find(function (s) { return !s.done; });
+      const open = !!openGoals[g.id];
+
+      let html = '<div class="goal' + (g.cleared ? ' clear' : '') + '">'
+        + '<div class="goal-head" onclick="toggleGoal(\'' + g.id + '\')">'
+        + '<span class="goal-name">' + (open ? '▼ ' : '▶ ') + esc(g.name) + '</span>'
+        + '<span class="goal-count">' + doneCount + ' / ' + total + '</span>'
+        + '</div>'
+        + '<div class="gbar"><div style="width: ' + pct + '%"></div></div>';
+
+      if (next) {
+        html += '<div class="task"><span class="next-label">つぎ：</span>'
+          + '<span class="name">' + esc(next.name) + '</span>'
+          + '<span class="xp">+100</span>'
+          + '<button onclick="completeStep(\'' + next.id + '\', this)">たおす</button></div>';
+      } else if (total > 0) {
+        html += '<div class="gold">★ メインクエスト クリア！</div>';
+      } else {
+        html += '<div class="small">ステップを ついかしよう</div>';
+      }
+
+      if (open) {
+        if (g.note) html += '<div class="goal-note">' + esc(g.note) + '</div>';
+        html += '<div class="road">' + g.steps.map(function (s) {
+          const cls = s.done ? 'done' : (next && s.id === next.id ? 'now' : 'later');
+          return '<div class="task"><span class="name ' + cls + '">' + esc(s.name) + '</span>'
+            + (s.done ? '' : '<button class="del" onclick="deleteStep(\'' + s.id + '\', this)" title="けす">✕</button>')
+            + '</div>';
+        }).join('') + '</div>'
+          + '<div class="goal-tools">'
+          + '<input id="step-' + g.id + '" type="text" maxlength="100" placeholder="ステップを ついか">'
+          + '<select id="steppos-' + g.id + '">'
+          + '<option value="">さいごに いれる</option>'
+          + g.steps.filter(function (s) { return !s.done; }).map(function (s) {
+              return '<option value="' + s.id + '">「' + esc(s.name.length > 20 ? s.name.slice(0, 20) + '…' : s.name) + '」の まえ</option>';
+            }).join('')
+          + '</select>'
+          + '<button onclick="addStep(\'' + g.id + '\', this)">ついか</button>'
+          + '</div>'
+          + '<button class="danger" onclick="deleteGoal(\'' + g.id + '\', this)">この もくひょうを けす</button>';
+      }
+      return html + '</div>';
+    }
+
+    function toggleGoal(id) {
+      openGoals[id] = !openGoals[id];
+      render();
+    }
+
+    function showMsg(html) {
+      const el = document.getElementById('msg');
+      el.innerHTML = html;
+      el.style.display = 'block';
+      clearTimeout(msgTimer);
+      msgTimer = setTimeout(hideMsg, 4000);
+    }
+    function hideMsg() {
+      document.getElementById('msg').style.display = 'none';
+    }
+    function showError(err) {
+      showMsg('エラーが おきた！<br><span class="small">' + esc(err.message || err) + '</span>');
+      document.getElementById('addBtn').disabled = false;
+    }
+
+    // サーバー（Code.gs）の関数を呼ぶ
+    // ---------- サーバー（Code.gs）とのやりとり ----------
+    // Apps Scriptで開いたとき：google.script.run を使う
+    // iPhoneアプリ（GitHub Pages）で開いたとき：データ窓口に合言葉つきで送る
+    const API_URL = "https://script.google.com/macros/s/AKfycbxK0ZckeG2o-sRfk1RlTMtxTI3teHV3AoJkkyVfSBHR2gzOuBnncp02MHx3cMn-hjQo/exec"; // iPhoneアプリ版を作るときに、データ窓口のURLが入る
+    const IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+
+    function server() {
+      if (IS_GAS) return google.script.run.withFailureHandler(showError);
+      return apiRunner();
+    }
+
+    // google.script.run と同じ書き方で使えるようにした、データ窓口への送り役
+    function apiRunner() {
+      let onOk = function () {};
+      let onNg = showError;
+      const proxy = new Proxy({}, {
+        get: function (target, key) {
+          if (key === 'withSuccessHandler') return function (f) { onOk = f; return proxy; };
+          if (key === 'withFailureHandler') return function (f) { onNg = f; return proxy; };
+          // それ以外の名前は「サーバーの関数を呼ぶ」として扱う
+          return function () {
+            callApi(key, Array.prototype.slice.call(arguments)).then(onOk, onNg);
+          };
+        },
+      });
+      return proxy;
+    }
+
+    function getToken() {
+      try { return localStorage.getItem('lifeQuestToken') || ''; } catch (e) { return ''; }
+    }
+
+    async function callApi(fn, args) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({ token: getToken(), fn: fn, args: args }),
+      });
+      const data = await res.json();
+      if (data.error) {
+        if (data.error.indexOf('あいことば') >= 0) showTokenSetup(data.error);
+        throw new Error(data.error);
+      }
+      return data.result;
+    }
+
+    // ---------- 合言葉 ----------
+
+    // iPhoneアプリ：合言葉の入力画面
+    function showTokenSetup(message) {
+      document.getElementById('tokenMsg').textContent = message || '';
+      document.getElementById('tokenSetup').classList.add('show');
+    }
+
+    function saveToken() {
+      const value = document.getElementById('tokenInput').value.trim();
+      if (!value) return;
+      try { localStorage.setItem('lifeQuestToken', value); } catch (e) {}
+      document.getElementById('tokenSetup').classList.remove('show');
+      load();
+    }
+
+    // ブラウザ版：iPhoneアプリに入れる合言葉を見せる（持ち主だけが見られる）
+    function showMyToken() {
+      server().withSuccessHandler(function (token) {
+        const box = document.getElementById('myToken');
+        box.textContent = token;
+        box.parentNode.classList.add('show');
+      }).getApiToken();
+    }
+
+    function copyMyToken() {
+      const text = document.getElementById('myToken').textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { showMsg('コピーしました'); });
+    }
+
+    // ---------- タイトル画面 ----------
+
+    function renderTitle(info) {
+      const name = state.heroName || 'ゆうしゃ';
+      document.getElementById('heroTitle').textContent = name;
+      document.getElementById('titleName').textContent = name;
+      document.getElementById('titleSub').textContent = '— ' + name + 'の ぼうけん —';
+      drawHero(info.level, 'titleHero');
+      document.getElementById('titleLv').textContent = 'Lv ' + info.level;
+
+      const big = document.getElementById('bigGoalText');
+      big.innerHTML = state.bigGoal
+        ? esc(state.bigGoal)
+        : '<span class="big-goal-empty">まだ きまっていない（「かきかえる」から書こう）</span>';
+
+      const el = document.getElementById('titleGoals');
+      if (state.goals.length === 0) {
+        el.innerHTML = '<div class="empty">もくひょうは まだ ありません</div>';
+        return;
+      }
+      el.innerHTML = state.goals.map(function (g) {
+        const done = g.steps.filter(function (s) { return s.done; }).length;
+        const total = g.steps.length;
+        const pct = total ? Math.round(done / total * 100) : 0;
+        const next = g.steps.find(function (s) { return !s.done; });
+        return '<div class="tg">'
+          + '<div class="tg-head"><span class="goal-name">' + esc(g.name) + '</span>'
+          + '<span class="goal-count">' + done + ' / ' + total + '</span></div>'
+          + '<div class="gbar"><div style="width: ' + pct + '%"></div></div>'
+          + '<div class="tg-next">' + (next ? 'つぎ：' + esc(next.name) : '★ クリア！') + '</div>'
+          + '</div>';
+      }).join('');
+    }
+
+    function toggleBigGoalEdit() {
+      const box = document.getElementById('bigGoalEdit');
+      box.classList.toggle('show');
+      if (box.classList.contains('show')) {
+        const input = document.getElementById('bigGoalInput');
+        input.value = state.bigGoal || '';
+        input.focus();
+      }
+    }
+
+    function saveBigGoal() {
+      const btn = document.getElementById('bigGoalBtn');
+      btn.disabled = true;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        btn.disabled = false;
+        document.getElementById('bigGoalEdit').classList.remove('show');
+        render();
+      }).setBigGoal(document.getElementById('bigGoalInput').value);
+    }
+
+    // 「ぼうけんを はじめる」でタイトル画面を閉じる
+    function startGame() {
+      document.getElementById('title').classList.add('hide');
+      window.scrollTo(0, 0);
+    }
+
+    function load() {
+      if (!IS_GAS && !getToken()) { showTokenSetup(''); return; }
+      server().withSuccessHandler(function (s) {
+        state = s;
+        render();
+      }).getState();
+    }
+
+    function addTask() {
+      const input = document.getElementById('name');
+      const name = input.value.trim();
+      if (!name) return;
+      const btn = document.getElementById('addBtn');
+      btn.disabled = true;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        input.value = '';
+        btn.disabled = false;
+        render();
+        showMsg('「' + esc(name) + '」が あらわれた！');
+      }).addTask(name, document.getElementById('diff').value, document.getElementById('type').value);
+    }
+
+    // たおしたときのメッセージ（ふつう・まいにち共通）
+    function victoryMsg(name, s, before) {
+      let text = '「' + esc(name) + '」を たおした！<br>'
+        + 'けいけんち <span class="gold">' + s.gained + '</span> ポイントと '
+        + '<span class="gold">' + s.gained + 'G</span> を てにいれた！';
+      if (s.bonus > 0) {
+        text += '<br><span class="streak">れんぞく ' + s.streak + 'にち！ ボーナス +' + s.bonus + '</span>';
+      }
+      if (s.goalCleared) {
+        text += '<br><span class="gold">★ メインクエスト「' + esc(s.goalCleared) + '」 クリア！ ボーナス +500</span>';
+      }
+      const after = levelInfo(s.totalXp).level;
+      if (after > before) {
+        text += '<br><span class="gold">★ レベルが ' + after + ' に あがった！</span>';
+        if (stageOf(after) !== stageOf(before)) {
+          text += '<br><span class="gold">✦ ' + esc(state.heroName || 'ゆうしゃ') + 'の すがたが かわった！</span>';
+        }
+      }
+      showMsg(text);
+    }
+
+    function completeTask(id, btn) {
+      btn.disabled = true;
+      const task = state.tasks.find(function (t) { return t.id === id; });
+      const before = levelInfo(state.totalXp).level;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        render();
+        if (s.gained) victoryMsg(task ? task.name : '', s, before);
+      }).completeTask(id);
+    }
+
+    function completeHabit(id, btn) {
+      btn.disabled = true;
+      const habit = state.habits.find(function (h) { return h.id === id; });
+      const before = levelInfo(state.totalXp).level;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        render();
+        if (s.gained) victoryMsg(habit ? habit.name : '', s, before);
+      }).completeHabit(id);
+    }
+
+    function deleteTask(id, btn) {
+      btn.disabled = true;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        render();
+      }).deleteTask(id);
+    }
+
+    function deleteHabit(id, btn) {
+      const habit = state.habits.find(function (h) { return h.id === id; });
+      // 連続記録が消えるので、念のため確認する
+      if (!confirm('「' + (habit ? habit.name : '') + '」を けしますか？\nれんぞく きろくも きえます。')) return;
+      btn.disabled = true;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        render();
+      }).deleteHabit(id);
+    }
+
+    // ---------- ごほうびショップ ----------
+
+    function addReward() {
+      const nameEl = document.getElementById('rewardName');
+      const priceEl = document.getElementById('rewardPrice');
+      const name = nameEl.value.trim();
+      const price = Math.floor(Number(priceEl.value));
+      if (!name) return;
+      if (!(price > 0)) {
+        showMsg('ねだんを 1いじょうの かずで いれてね');
+        return;
+      }
+      const btn = document.getElementById('rewardBtn');
+      btn.disabled = true;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        nameEl.value = '';
+        priceEl.value = '';
+        btn.disabled = false;
+        render();
+        showMsg('ショップに「' + esc(name) + '」が ならんだ！');
+      }).addReward(name, price);
+    }
+
+    function buyReward(id, btn) {
+      const reward = state.rewards.find(function (r) { return r.id === id; });
+      if (!reward) return;
+      // まちがって押したときのために確認する
+      if (!confirm('「' + reward.name + '」を ' + reward.price + 'G で かいますか？')) return;
+      btn.disabled = true;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        render();
+        if (s.bought) {
+          showMsg('「' + esc(reward.name) + '」を てにいれた！<br>'
+            + '<span class="small">ほんものの ごほうびを たのしもう！</span>');
+        } else {
+          showMsg('ゴールドが たりない！');
+        }
+      }).buyReward(id);
+    }
+
+    function deleteReward(id, btn) {
+      btn.disabled = true;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        render();
+      }).deleteReward(id);
+    }
+
+    // ---------- メインクエスト ----------
+
+    function findStep(id) {
+      for (const g of state.goals) {
+        const s = g.steps.find(function (x) { return x.id === id; });
+        if (s) return s;
+      }
+      return null;
+    }
+
+    function completeStep(id, btn) {
+      btn.disabled = true;
+      const step = findStep(id);
+      const before = levelInfo(state.totalXp).level;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        render();
+        if (s.gained) victoryMsg(step ? step.name : '', s, before);
+      }).completeStep(id);
+    }
+
+    function addGoal() {
+      const nameEl = document.getElementById('goalName');
+      const noteEl = document.getElementById('goalNote');
+      const name = nameEl.value.trim();
+      if (!name) return;
+      const btn = document.getElementById('goalBtn');
+      btn.disabled = true;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        nameEl.value = '';
+        noteEl.value = '';
+        btn.disabled = false;
+        // 追加した もくひょうは ひらいておいて、すぐステップを足せるようにする
+        const added = s.goals[s.goals.length - 1];
+        if (added) openGoals[added.id] = true;
+        render();
+        showMsg('あたらしい メインクエスト「' + esc(name) + '」が はじまった！');
+      }).addGoal(name, noteEl.value);
+    }
+
+    function addStep(goalId, btn) {
+      const input = document.getElementById('step-' + goalId);
+      const name = input.value.trim();
+      if (!name) return;
+      btn.disabled = true;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        render();
+      }).addStep(goalId, name, document.getElementById('steppos-' + goalId).value);
+    }
+
+    function deleteStep(id, btn) {
+      const step = findStep(id);
+      if (!confirm('「' + (step ? step.name : '') + '」を けしますか？')) return;
+      btn.disabled = true;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        render();
+      }).deleteStep(id);
+    }
+
+    function deleteGoal(goalId, btn) {
+      const goal = state.goals.find(function (g) { return g.id === goalId; });
+      if (!confirm('もくひょう「' + (goal ? goal.name : '') + '」を けしますか？\nもらった けいけんちは のこります。')) return;
+      btn.disabled = true;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        render();
+      }).deleteGoal(goalId);
+    }
+
+    // Enterキーでも追加できるようにする
+    document.getElementById('name').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.isComposing) addTask();
+    });
+
+    // iPhoneアプリ版では、合言葉を見るボタンは出さない
+    if (!IS_GAS) document.getElementById('tokenArea').style.display = 'none';
+
+    load();
+  </script>
+</body>
+</html>
