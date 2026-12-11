@@ -143,6 +143,10 @@
     .due-edit { display: flex; gap: 8px; padding: 0 0 8px; flex-wrap: wrap; }
     .due-edit input { flex: 1 1 150px; margin: 0; }
 
+    /* きろく と ゴミばこ */
+    .hist summary { cursor: pointer; color: #8cf; font-size: 14px; margin: 6px 0; }
+    .hist-kind { color: #888; font-size: 12px; }
+
     /* 習慣カレンダー */
     .cal-toggle { margin-top: 6px; }
     .cal { margin-top: 8px; }
@@ -177,7 +181,7 @@
     .layout { display: flex; flex-direction: column; }
     .col { display: contents; }
     .w-status { order: 1; } .w-goals { order: 2; } .w-new { order: 3; } .w-habits { order: 4; }
-    .w-tasks { order: 5; } .w-review { order: 6; } .w-rewards { order: 7; }
+    .w-tasks { order: 5; } .w-review { order: 6; } .w-rewards { order: 7; } .w-history { order: 8; }
 
     /* タブレット・小さめのパソコン：2列（ショップは下） */
     @media (min-width: 900px) {
@@ -391,6 +395,19 @@
             <input id="rewardPrice" type="number" min="1" inputmode="numeric" placeholder="ねだん" style="flex: 1; margin: 0; min-width: 0;">
             <button id="rewardBtn" onclick="addReward()">ならべる</button>
           </div>
+        </div>
+
+        <!-- とりけし・ゴミばこ -->
+        <div class="win w-history">
+          <div class="win-title">きろく と ゴミばこ　<span class="small">（まちがえたら ここから もどせる）</span></div>
+          <details class="hist">
+            <summary>さいきん たおしたもの（<span id="doneCount">0</span>）</summary>
+            <div id="doneList"></div>
+          </details>
+          <details class="hist">
+            <summary>ゴミばこ（<span id="trashCount">0</span>）</summary>
+            <div id="trashList"></div>
+          </details>
         </div>
       </div>
     </div>
@@ -728,6 +745,7 @@
 
       renderCal();
       renderReview();
+      renderHistory();
 
       // ふつうのクエスト（期限が近い順）
       const list = document.getElementById('list');
@@ -1117,7 +1135,7 @@
     document.getElementById('type').addEventListener('change', updateDueBox);
 
     // たおしたときのメッセージ（ふつう・まいにち共通）
-    function victoryMsg(name, s, before) {
+    function victoryMsg(name, s, before, undo) {
       let text = '「' + esc(name) + '」を たおした！<br>'
         + 'けいけんち <span class="gold">' + s.gained + '</span> ポイントと '
         + '<span class="gold">' + s.gained + 'G</span> を てにいれた！';
@@ -1134,7 +1152,71 @@
           text += '<br><span class="gold">✦ ' + esc(state.heroName || 'ゆうしゃ') + 'の すがたが かわった！</span>';
         }
       }
-      showMsg(text);
+      showMsg(text + (undo || ''));
+    }
+
+    // ---------- とりけし・ゴミばこ ----------
+
+    function undoBtn(kind, id) {
+      return '<div style="text-align: right; margin-top: 6px;"><button class="link-btn" onclick="undoDone(\'' + kind + '\', \'' + id + '\', this)">↩ まちがえた！ とりけす</button></div>';
+    }
+
+    // けしたあと：ゴミばこに入れたことと「もとにもどす」を出す
+    function afterTrash(s) {
+      state = s;
+      render();
+      if (s.trashed) {
+        showMsg('「' + esc(s.trashed.name) + '」を ゴミばこに いれた。'
+          + '<div style="text-align: right; margin-top: 6px;"><button class="link-btn" onclick="restoreItem(\'' + s.trashed.kind + '\', \'' + s.trashed.id + '\', this)">↩ もとに もどす</button></div>');
+      }
+    }
+
+    function restoreItem(kind, id, btn) {
+      if (btn) btn.disabled = true;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        render();
+        if (s.restored) showMsg('「' + esc(s.restored) + '」を もとに もどした！');
+      }).restoreItem(kind, id);
+    }
+
+    function undoDone(kind, id, btn) {
+      if (btn) btn.disabled = true;
+      const fn = { task: 'uncompleteTask', habit: 'uncompleteHabit', step: 'uncompleteStep' }[kind];
+      server().withSuccessHandler(function (s) {
+        state = s;
+        render();
+        if (s.undone) {
+          showMsg('「' + esc(s.undone) + '」の たっせいを とりけした。<br>'
+            + '<span class="small">けいけんちと ゴールドが ' + s.lost + ' へった</span>');
+        } else {
+          showMsg('とりけせなかった（もう とりけしずみ かも）');
+        }
+      })[fn](id);
+    }
+
+    const KIND_LABEL = { task: 'クエスト', habit: 'まいにち', reward: 'ごほうび', step: 'ステップ', goal: 'もくひょう' };
+
+    function renderHistory() {
+      const done = state.done || [];
+      const trash = state.trash || [];
+      document.getElementById('doneCount').textContent = done.length;
+      document.getElementById('trashCount').textContent = trash.length;
+      document.getElementById('doneList').innerHTML = done.length ? done.map(function (d) {
+        return '<div class="task">'
+          + '<span class="name">' + esc(d.name)
+          + '<span class="due-wrap"><span class="hist-kind">' + KIND_LABEL[d.kind] + (d.sub ? '・' + esc(d.sub) : '') + '</span></span></span>'
+          + '<span class="xp">+' + d.xp + '</span>'
+          + '<button onclick="undoDone(\'' + d.kind + '\', \'' + d.id + '\', this)">とりけす</button>'
+          + '</div>';
+      }).join('') : '<div class="empty">この1しゅうかんで たおしたものは ないよ</div>';
+      document.getElementById('trashList').innerHTML = trash.length ? trash.map(function (t) {
+        return '<div class="task">'
+          + '<span class="name">' + esc(t.name)
+          + '<span class="due-wrap"><span class="hist-kind">' + KIND_LABEL[t.kind] + (t.sub ? '・' + esc(t.sub) : '') + '</span></span></span>'
+          + '<button onclick="restoreItem(\'' + t.kind + '\', \'' + t.id + '\', this)">もどす</button>'
+          + '</div>';
+      }).join('') : '<div class="empty">ゴミばこは からっぽ</div>';
     }
 
     function completeTask(id, btn) {
@@ -1144,7 +1226,7 @@
       server().withSuccessHandler(function (s) {
         state = s;
         render();
-        if (s.gained) victoryMsg(task ? task.name : '', s, before);
+        if (s.gained) victoryMsg(task ? task.name : '', s, before, undoBtn('task', id));
       }).completeTask(id);
     }
 
@@ -1155,27 +1237,18 @@
       server().withSuccessHandler(function (s) {
         state = s;
         render();
-        if (s.gained) victoryMsg(habit ? habit.name : '', s, before);
+        if (s.gained) victoryMsg(habit ? habit.name : '', s, before, undoBtn('habit', id));
       }).completeHabit(id);
     }
 
     function deleteTask(id, btn) {
       btn.disabled = true;
-      server().withSuccessHandler(function (s) {
-        state = s;
-        render();
-      }).deleteTask(id);
+      server().withSuccessHandler(afterTrash).deleteTask(id);
     }
 
     function deleteHabit(id, btn) {
-      const habit = state.habits.find(function (h) { return h.id === id; });
-      // 連続記録が消えるので、念のため確認する
-      if (!confirm('「' + (habit ? habit.name : '') + '」を けしますか？\nれんぞく きろくも きえます。')) return;
       btn.disabled = true;
-      server().withSuccessHandler(function (s) {
-        state = s;
-        render();
-      }).deleteHabit(id);
+      server().withSuccessHandler(afterTrash).deleteHabit(id);
     }
 
     // ---------- ごほうびショップ ----------
@@ -1222,10 +1295,7 @@
 
     function deleteReward(id, btn) {
       btn.disabled = true;
-      server().withSuccessHandler(function (s) {
-        state = s;
-        render();
-      }).deleteReward(id);
+      server().withSuccessHandler(afterTrash).deleteReward(id);
     }
 
     // ---------- メインクエスト ----------
@@ -1245,7 +1315,7 @@
       server().withSuccessHandler(function (s) {
         state = s;
         render();
-        if (s.gained) victoryMsg(step ? step.name : '', s, before);
+        if (s.gained) victoryMsg(step ? step.name : '', s, before, undoBtn('step', id));
       }).completeStep(id);
     }
 
@@ -1281,23 +1351,13 @@
     }
 
     function deleteStep(id, btn) {
-      const step = findStep(id);
-      if (!confirm('「' + (step ? step.name : '') + '」を けしますか？')) return;
       btn.disabled = true;
-      server().withSuccessHandler(function (s) {
-        state = s;
-        render();
-      }).deleteStep(id);
+      server().withSuccessHandler(afterTrash).deleteStep(id);
     }
 
     function deleteGoal(goalId, btn) {
-      const goal = state.goals.find(function (g) { return g.id === goalId; });
-      if (!confirm('もくひょう「' + (goal ? goal.name : '') + '」を けしますか？\nもらった けいけんちは のこります。')) return;
       btn.disabled = true;
-      server().withSuccessHandler(function (s) {
-        state = s;
-        render();
-      }).deleteGoal(goalId);
+      server().withSuccessHandler(afterTrash).deleteGoal(goalId);
     }
 
     // Enterキーでも追加できるようにする
