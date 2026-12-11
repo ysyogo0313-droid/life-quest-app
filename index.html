@@ -131,12 +131,53 @@
     .goal-tools button { white-space: nowrap; }
     .danger { border-color: #844; color: #c88; font-size: 13px; padding: 4px 8px; margin-top: 6px; }
     .add-goal summary { cursor: pointer; color: #8cf; font-size: 14px; margin-top: 8px; }
+    /* 期限 */
+    input[type="date"] { color-scheme: dark; min-height: 42px; }
+    .due-label { color: #aaa; font-size: 13px; margin: 0 0 4px; }
+    .due-wrap { display: block; margin-left: 1.2em; }
+    .due { font-size: 12px; white-space: nowrap; border: none; padding: 0 2px; color: #8cf; }
+    .due.soon { color: #f93; }
+    .due.over { color: #f55; }
+    .due.none { color: #555; }
+    .task.over .name { color: #f99; }
+    .due-edit { display: flex; gap: 8px; padding: 0 0 8px; flex-wrap: wrap; }
+    .due-edit input { flex: 1 1 150px; margin: 0; }
+
+    /* 習慣カレンダー */
+    .cal-toggle { margin-top: 6px; }
+    .cal { margin-top: 8px; }
+    .cal-habit { margin-bottom: 12px; }
+    .cal-head { display: flex; justify-content: space-between; font-size: 13px; color: #ccc; }
+    .cal-grid {
+      display: grid; grid-template-rows: repeat(7, 12px); grid-auto-flow: column;
+      grid-auto-columns: 12px; gap: 3px; margin-top: 4px;
+    }
+    .cal-grid i { display: block; background: #222; border-radius: 2px; }
+    .cal-grid i.on { background: #3c6; }
+    .cal-grid i.today { outline: 1px solid #fff; }
+    .cal-grid i.future { background: transparent; }
+
+    /* ふりかえり */
+    .rv-range { color: #8cf; font-size: 13px; }
+    .rv-xp { font-size: 22px; color: #ff0; }
+    .rv-up { color: #3c6; font-size: 13px; }
+    .rv-down { color: #f93; font-size: 13px; }
+    .rv-chart { display: flex; gap: 6px; align-items: flex-end; height: 70px; margin: 8px 0 2px; }
+    .rv-bar { flex: 1; background: #39f; min-height: 2px; }
+    .rv-bar.zero { background: #333; }
+    .rv-days { display: flex; gap: 6px; font-size: 11px; color: #888; }
+    .rv-days span { flex: 1; text-align: center; }
+    .rv-h { color: #aaa; font-size: 13px; margin-top: 10px; }
+    .rv-item { font-size: 14px; padding: 2px 0; word-break: break-all; }
+    .rv-item::before { content: '✓ '; color: #3c6; }
+    .rv-habit { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+
     /* ---------- 画面の広さで並べ方を変える ---------- */
     /* スマホ：1列。列の箱は無視して、ウィンドウをこの順番で並べる */
     .layout { display: flex; flex-direction: column; }
     .col { display: contents; }
     .w-status { order: 1; } .w-goals { order: 2; } .w-new { order: 3; } .w-habits { order: 4; }
-    .w-tasks { order: 5; } .w-rewards { order: 6; }
+    .w-tasks { order: 5; } .w-review { order: 6; } .w-rewards { order: 7; }
 
     /* タブレット・小さめのパソコン：2列（ショップは下） */
     @media (min-width: 900px) {
@@ -291,6 +332,10 @@
               <option value="daily">まいにち（しゅうかん）</option>
             </select>
           </div>
+          <div id="dueBox">
+            <div class="due-label">きげん（なくてもOK）</div>
+            <input id="due" type="date">
+          </div>
           <div class="row">
             <select id="diff">
               <option value="easy">かんたん（10）</option>
@@ -305,6 +350,8 @@
         <div class="win w-habits">
           <div class="win-title">まいにちの クエスト　<span class="small">（まいにち 0じに ふっかつ）</span></div>
           <div id="habits"><div class="loading">よみこみちゅう…</div></div>
+          <button class="link-btn cal-toggle" id="calBtn" onclick="toggleCal()">▶ カレンダーを みる</button>
+          <div class="cal" id="cal" style="display: none;"></div>
         </div>
       </div>
       <div class="col col-b">
@@ -329,6 +376,12 @@
         </div>
       </div>
       <div class="col col-c">
+        <!-- この1週間のふりかえり -->
+        <div class="win w-review">
+          <div class="win-title">この1しゅうかんの ふりかえり　<span class="rv-range" id="rvRange"></span></div>
+          <div id="review"><div class="loading">よみこみちゅう…</div></div>
+        </div>
+
         <!-- ご褒美ショップ -->
         <div class="win w-rewards">
           <div class="win-title">ごほうび ショップ</div>
@@ -673,20 +726,155 @@
         }).join('');
       }
 
-      // ふつうのクエスト
+      renderCal();
+      renderReview();
+
+      // ふつうのクエスト（期限が近い順）
       const list = document.getElementById('list');
       if (state.tasks.length === 0) {
         list.innerHTML = '<div class="empty">クエストは ありません</div>';
         return;
       }
       list.innerHTML = state.tasks.map(function (t) {
-        return '<div class="task">'
-          + '<span class="name">' + esc(t.name) + '</span>'
+        const d = dueInfo(t.due);
+        let html = '<div class="task' + (d.cls === 'over' ? ' over' : '') + '">'
+          + '<span class="name">' + esc(t.name)
+          + '<span class="due-wrap"><button class="due ' + d.cls + '" onclick="editDue(\'' + t.id + '\')" title="きげんを かえる">' + d.text + '</button></span></span>'
           + '<span class="xp">+' + t.xp + '</span>'
           + '<button onclick="completeTask(\'' + t.id + '\', this)">たおす</button>'
           + '<button class="del" onclick="deleteTask(\'' + t.id + '\', this)" title="けす">✕</button>'
           + '</div>';
+        if (editingDue === t.id) {
+          html += '<div class="due-edit">'
+            + '<input type="date" id="dueEdit" value="' + esc(t.due || '') + '">'
+            + '<button onclick="saveDue(\'' + t.id + '\', this, false)">ほぞん</button>'
+            + (t.due ? '<button onclick="saveDue(\'' + t.id + '\', this, true)">きげんなし</button>' : '')
+            + '</div>';
+        }
+        return html;
       }).join('');
+    }
+
+    // ---------- 期限 ----------
+    let editingDue = '';
+
+    // 期限の表示（のこり日数と色）
+    function dueInfo(due) {
+      if (!due) return { text: '📅 きげんを つける', cls: 'none' };
+      const today = state.today || '';
+      const diff = Math.round((Date.parse(due) - Date.parse(today)) / 86400000);
+      const md = (+due.slice(5, 7)) + '/' + (+due.slice(8, 10));
+      if (diff < 0) return { text: 'きげんぎれ ' + md, cls: 'over' };
+      if (diff === 0) return { text: 'きょうまで', cls: 'soon' };
+      if (diff === 1) return { text: 'あしたまで', cls: 'soon' };
+      if (diff <= 3) return { text: 'あと' + diff + 'にち', cls: 'soon' };
+      return { text: md + 'まで', cls: '' };
+    }
+
+    function editDue(id) {
+      editingDue = editingDue === id ? '' : id;
+      render();
+    }
+
+    function saveDue(id, btn, clear) {
+      const input = document.getElementById('dueEdit');
+      const value = clear ? '' : (input ? input.value : '');
+      btn.disabled = true;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        editingDue = '';
+        render();
+      }).setTaskDue(id, value);
+    }
+
+    // ---------- 習慣カレンダー ----------
+    let showCal = false;
+
+    function toggleCal() {
+      showCal = !showCal;
+      renderCal();
+    }
+
+    function addDays(dateText, n) {
+      const d = new Date(dateText + 'T00:00:00Z');
+      d.setUTCDate(d.getUTCDate() + n);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function renderCal() {
+      const box = document.getElementById('cal');
+      const btn = document.getElementById('calBtn');
+      btn.style.display = state.habits.length ? '' : 'none';
+      btn.textContent = (showCal ? '▼' : '▶') + ' カレンダーを みる';
+      box.style.display = showCal ? '' : 'none';
+      if (!showCal || !state.today) return;
+
+      // 12しゅうかん分。たての列が1週間（上が日曜）、いちばん右が今週
+      const today = state.today;
+      const dow = new Date(today + 'T00:00:00Z').getUTCDay();
+      const start = addDays(today, -(11 * 7 + dow));
+      const end = addDays(start, 12 * 7 - 1);
+      box.innerHTML = state.habits.map(function (h) {
+        const done = {};
+        (h.days || []).forEach(function (d) { done[d] = true; });
+        let cells = '';
+        let count = 0;
+        for (let d = start; d <= end; d = addDays(d, 1)) {
+          let cls = '';
+          if (d > today) cls = 'future';
+          else if (done[d]) { cls = 'on'; count++; }
+          if (d === today) cls += ' today';
+          cells += '<i class="' + cls + '" title="' + d + '"></i>';
+        }
+        return '<div class="cal-habit">'
+          + '<div class="cal-head"><span>' + esc(h.name) + '</span><span>12しゅうで ' + count + 'にち</span></div>'
+          + '<div class="cal-grid">' + cells + '</div></div>';
+      }).join('');
+    }
+
+    // ---------- この1週間のふりかえり ----------
+    function renderReview() {
+      const r = state.review;
+      const el = document.getElementById('review');
+      if (!r) return;
+      const md = function (d) { return (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)); };
+      document.getElementById('rvRange').textContent = md(r.from) + '〜' + md(r.to);
+
+      const diff = r.xp - r.lastWeekXp;
+      let html = '<div><span class="small">かせいだ けいけんち</span> <span class="rv-xp">' + r.xp + '</span> '
+        + (diff >= 0
+          ? '<span class="rv-up">せんしゅうより +' + diff + '</span>'
+          : '<span class="rv-down">せんしゅうより ' + diff + '</span>')
+        + '</div>';
+
+      // 日ごとの棒グラフ
+      const max = Math.max.apply(null, r.days.map(function (d) { return d.xp; }).concat([1]));
+      const WEEK = ['にち', 'げつ', 'か', 'すい', 'もく', 'きん', 'ど'];
+      html += '<div class="rv-chart">' + r.days.map(function (d) {
+        const h = Math.round(d.xp / max * 100);
+        return '<div class="rv-bar' + (d.xp ? '' : ' zero') + '" style="height: ' + h + '%" title="' + md(d.date) + '：' + d.xp + '"></div>';
+      }).join('') + '</div>'
+        + '<div class="rv-days">' + r.days.map(function (d) {
+          return '<span>' + WEEK[new Date(d.date + 'T00:00:00Z').getUTCDay()] + '</span>';
+        }).join('') + '</div>';
+
+      html += '<div class="rv-h">すすんだ メインクエスト（' + r.steps.length + '）</div>'
+        + (r.steps.length
+          ? r.steps.map(function (s) { return '<div class="rv-item">' + esc(s.goal) + '：' + esc(s.name) + '</div>'; }).join('')
+          : '<div class="small">まだ ないよ。つぎの1ぽを たおそう</div>');
+
+      html += '<div class="rv-h">たおした クエスト（' + r.quests.length + '）</div>'
+        + (r.quests.length
+          ? r.quests.map(function (q) { return '<div class="rv-item">' + esc(q.name) + '</div>'; }).join('')
+          : '<div class="small">まだ ないよ</div>');
+
+      if (r.habits.length) {
+        html += '<div class="rv-h">まいにちの クエスト</div>'
+          + r.habits.map(function (h) {
+            return '<div class="rv-habit"><span>' + esc(h.name) + '</span><span class="' + (h.days >= 5 ? 'gold' : 'small') + '">' + h.days + ' / 7にち</span></div>';
+          }).join('');
+      }
+      el.innerHTML = html;
     }
 
     // もくひょう1つ分の表示
@@ -909,14 +1097,24 @@
       if (!name) return;
       const btn = document.getElementById('addBtn');
       btn.disabled = true;
+      const type = document.getElementById('type').value;
+      const dueInput = document.getElementById('due');
       server().withSuccessHandler(function (s) {
         state = s;
         input.value = '';
+        dueInput.value = '';
         btn.disabled = false;
         render();
         showMsg('「' + esc(name) + '」が あらわれた！');
-      }).addTask(name, document.getElementById('diff').value, document.getElementById('type').value);
+      }).addTask(name, document.getElementById('diff').value, type, type === 'once' ? dueInput.value : '');
     }
+
+    // 期限は「いちどだけ」のときだけ出す
+    function updateDueBox() {
+      document.getElementById('dueBox').style.display =
+        document.getElementById('type').value === 'once' ? '' : 'none';
+    }
+    document.getElementById('type').addEventListener('change', updateDueBox);
 
     // たおしたときのメッセージ（ふつう・まいにち共通）
     function victoryMsg(name, s, before) {
