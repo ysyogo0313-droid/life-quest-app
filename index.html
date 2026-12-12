@@ -278,26 +278,26 @@
       <div class="title-name"><span id="titleName"></span>　<span id="titleLv">Lv -</span></div>
 
       <div class="win big-goal">
-        <div class="big-goal-label">★ でっかい もくひょう ★</div>
-        <div class="big-goal-text" id="bigGoalText"><span class="big-goal-empty">よみこみちゅう…</span></div>
-        <div style="text-align: center;"><button class="link-btn" onclick="toggleBigGoalEdit()">かきかえる</button></div>
+        <div class="big-goal-label">★ でっかい目標 ★</div>
+        <div class="big-goal-text" id="bigGoalText"><span class="big-goal-empty">読み込み中…</span></div>
+        <div style="text-align: center;"><button class="link-btn" onclick="toggleBigGoalEdit()">書き換える</button></div>
         <div class="big-goal-edit" id="bigGoalEdit">
-          <textarea id="bigGoalInput" maxlength="200" placeholder="れい：大学在学中に起業して、自分の力で生きていく"></textarea>
-          <div style="text-align: right; margin-top: 6px;"><button id="bigGoalBtn" onclick="saveBigGoal()">ほぞん</button></div>
+          <textarea id="bigGoalInput" maxlength="200" placeholder="例：大学在学中に起業して、自分の力で生きていく"></textarea>
+          <div style="text-align: right; margin-top: 6px;"><button id="bigGoalBtn" onclick="saveBigGoal()">保存</button></div>
         </div>
       </div>
 
       <div class="win title-goals">
-        <div class="win-title">いまの もくひょう</div>
-        <div class="tg-list" id="titleGoals"><div class="loading">よみこみちゅう…</div></div>
+        <div class="win-title">今の目標</div>
+        <div class="tg-list" id="titleGoals"><div class="loading">読み込み中…</div></div>
       </div>
 
-      <button class="start-btn" id="startBtn" onclick="startGame()">ぼうけんを はじめる</button>
+      <button class="start-btn" id="startBtn" onclick="startGame()">冒険を始める</button>
 
       <div class="token-area" id="tokenArea">
-        <button class="link-btn" onclick="showMyToken()">📱 iPhoneアプリの あいことばを みる</button>
+        <button class="link-btn" onclick="showMyToken()">📱 iPhoneアプリの合言葉を見る</button>
         <div class="token-box">
-          <div class="small">iPhoneアプリを はじめて ひらいたときに、これを いれてね（ほかの人には おしえないこと）</div>
+          <div class="small">iPhoneアプリを初めて開いたときに、これを入力してね（他の人には教えないこと）</div>
           <code id="myToken"></code>
           <button class="link-btn" onclick="copyMyToken()">コピー</button>
         </div>
@@ -308,11 +308,11 @@
   <!-- iPhoneアプリ：合言葉の入力 -->
   <div id="tokenSetup" class="token-setup">
     <div class="win" style="max-width: 420px; margin: 0 auto;">
-      <div class="win-title">あいことば</div>
-      <p class="small">パソコンの ブラウザで いつもの ライフクエストを ひらいて、タイトル画面の「iPhoneアプリの あいことばを みる」で でてくる ことばを いれてください。</p>
+      <div class="win-title">合言葉</div>
+      <p class="small">パソコンのブラウザでいつものライフクエストを開いて、タイトル画面の「iPhoneアプリの合言葉を見る」で出てくる言葉を入力してください。</p>
       <div class="small gold" id="tokenMsg"></div>
-      <input id="tokenInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="あいことば">
-      <div style="text-align: right;"><button onclick="saveToken()">ほぞん</button></div>
+      <input id="tokenInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="合言葉">
+      <div style="text-align: right;"><button onclick="saveToken()">保存</button></div>
     </div>
   </div>
 
@@ -332,9 +332,9 @@
                 <span class="lv">Lv <span id="lv">-</span></span>
               </div>
               <div class="bar"><div id="bar"></div></div>
-              <div class="small">けいけんち <span id="cur">0</span> / <span id="next">0</span>　（ごうけい <span id="total">0</span>）</div>
+              <div class="small">経験値 <span id="cur">0</span> / <span id="next">0</span>　（合計 <span id="total">0</span>）</div>
               <div class="status-row small" style="margin-top: 4px;">
-                <span>こうげき <span id="atk">0</span>　ぼうぎょ <span id="def">0</span></span>
+                <span>攻撃 <span id="atk">0</span>　防御 <span id="def">0</span></span>
                 <span class="gold" style="font-size: 16px;"><span id="gold">0</span> G</span>
               </div>
               <div class="next-stage" id="nextStage"></div>
@@ -344,88 +344,88 @@
 
         <!-- タスク追加 -->
         <div class="win w-new">
-          <div class="win-title">あたらしい クエスト</div>
-          <input id="name" type="text" maxlength="100" placeholder="たとえば：へやを そうじする">
+          <div class="win-title">新しいクエスト</div>
+          <input id="name" type="text" maxlength="100" placeholder="例：部屋を掃除する">
           <div class="row" style="margin-bottom: 8px;">
             <select id="type">
-              <option value="once">いちどだけ（やること）</option>
-              <option value="daily">まいにち（しゅうかん）</option>
+              <option value="once">1回だけ（やること）</option>
+              <option value="daily">習慣（くり返し）</option>
             </select>
           </div>
           <div id="dueBox">
-            <div class="due-label">きげん（なくてもOK）</div>
+            <div class="due-label">期限（なくてもOK）</div>
             <input id="due" type="date">
           </div>
           <div id="freqBox" style="display: none;">
-            <div class="due-label">どのくらい やる？</div>
+            <div class="due-label">頻度</div>
             <div id="freqNew"></div>
           </div>
           <div class="row">
             <select id="diff">
-              <option value="easy">かんたん（10）</option>
-              <option value="normal" selected>ふつう（20）</option>
-              <option value="hard">むずかしい（40）</option>
+              <option value="easy">簡単（10）</option>
+              <option value="normal" selected>普通（20）</option>
+              <option value="hard">難しい（40）</option>
             </select>
-            <button id="addBtn" onclick="addTask()">ついか</button>
+            <button id="addBtn" onclick="addTask()">追加</button>
           </div>
         </div>
 
         <!-- 習慣の一覧 -->
         <div class="win w-habits">
-          <div class="win-title">まいにちの クエスト　<span class="small">（まいにち 0じに ふっかつ）</span></div>
-          <div id="habits"><div class="loading">よみこみちゅう…</div></div>
-          <button class="link-btn cal-toggle" id="calBtn" onclick="toggleCal()">▶ カレンダーを みる</button>
+          <div class="win-title">習慣　<span class="small">（毎日0時に復活）</span></div>
+          <div id="habits"><div class="loading">読み込み中…</div></div>
+          <button class="link-btn cal-toggle" id="calBtn" onclick="toggleCal()">▶ カレンダーを見る</button>
           <div class="cal" id="cal" style="display: none;"></div>
         </div>
       </div>
       <div class="col col-b">
         <!-- メインクエスト（目標） -->
         <div class="win w-goals">
-          <div class="win-title">メインクエスト　<span class="small">（もくひょうを おすと みちのりが ひらく）</span></div>
-          <div id="goals"><div class="loading">よみこみちゅう…</div></div>
+          <div class="win-title">メインクエスト　<span class="small">（目標を押すと道のりが開く）</span></div>
+          <div id="goals"><div class="loading">読み込み中…</div></div>
           <details class="add-goal">
-            <summary>＋ あたらしい もくひょう</summary>
-            <input id="goalName" type="text" maxlength="100" placeholder="もくひょう（れい：TOEIC 800てん）" style="margin-top: 8px;">
+            <summary>＋ 新しい目標</summary>
+            <input id="goalName" type="text" maxlength="100" placeholder="目標（例：TOEIC 800点）" style="margin-top: 8px;">
             <div class="row">
-              <input id="goalNote" type="text" maxlength="200" placeholder="きげん・メモ（なくてもOK）" style="margin: 0;">
-              <button id="goalBtn" onclick="addGoal()">ついか</button>
+              <input id="goalNote" type="text" maxlength="200" placeholder="期限・メモ（なくてもOK）" style="margin: 0;">
+              <button id="goalBtn" onclick="addGoal()">追加</button>
             </div>
           </details>
         </div>
 
         <!-- やることリスト -->
         <div class="win w-tasks">
-          <div class="win-title">ふつうの クエスト</div>
-          <div id="list"><div class="loading">よみこみちゅう…</div></div>
+          <div class="win-title">普通のクエスト</div>
+          <div id="list"><div class="loading">読み込み中…</div></div>
         </div>
       </div>
       <div class="col col-c">
         <!-- この1週間のふりかえり -->
         <div class="win w-review">
-          <div class="win-title">この1しゅうかんの ふりかえり　<span class="rv-range" id="rvRange"></span></div>
-          <div id="review"><div class="loading">よみこみちゅう…</div></div>
+          <div class="win-title">この1週間の振り返り　<span class="rv-range" id="rvRange"></span></div>
+          <div id="review"><div class="loading">読み込み中…</div></div>
         </div>
 
         <!-- ご褒美ショップ -->
         <div class="win w-rewards">
-          <div class="win-title">ごほうび ショップ</div>
-          <div id="rewards"><div class="loading">よみこみちゅう…</div></div>
+          <div class="win-title">ご褒美ショップ</div>
+          <div id="rewards"><div class="loading">読み込み中…</div></div>
           <div class="row" style="margin-top: 10px;">
-            <input id="rewardName" type="text" maxlength="100" placeholder="ごほうび（れい：ケーキ）" style="flex: 2; margin: 0;">
-            <input id="rewardPrice" type="number" min="1" inputmode="numeric" placeholder="ねだん" style="flex: 1; margin: 0; min-width: 0;">
-            <button id="rewardBtn" onclick="addReward()">ならべる</button>
+            <input id="rewardName" type="text" maxlength="100" placeholder="ご褒美（例：ケーキ）" style="flex: 2; margin: 0;">
+            <input id="rewardPrice" type="number" min="1" inputmode="numeric" placeholder="値段" style="flex: 1; margin: 0; min-width: 0;">
+            <button id="rewardBtn" onclick="addReward()">並べる</button>
           </div>
         </div>
 
         <!-- とりけし・ゴミばこ -->
         <div class="win w-history">
-          <div class="win-title">きろく と ゴミばこ　<span class="small">（まちがえたら ここから もどせる）</span></div>
+          <div class="win-title">記録とゴミ箱　<span class="small">（間違えたらここから戻せる）</span></div>
           <details class="hist">
-            <summary>さいきん たおしたもの（<span id="doneCount">0</span>）</summary>
+            <summary>最近倒したもの（<span id="doneCount">0</span>）</summary>
             <div id="doneList"></div>
           </details>
           <details class="hist">
-            <summary>ゴミばこ（<span id="trashCount">0</span>）</summary>
+            <summary>ゴミ箱（<span id="trashCount">0</span>）</summary>
             <div id="trashList"></div>
           </details>
         </div>
@@ -712,15 +712,15 @@
       document.getElementById('atk').textContent = info.level * 2 + stage.atk;
       document.getElementById('def').textContent = info.level + stage.def;
       document.getElementById('nextStage').textContent = nextStage
-        ? 'つぎの すがたまで：Lv' + nextStage.lv
-        : 'さいごの すがたに たどりついた！';
+        ? '次の姿まで：Lv' + nextStage.lv
+        : '最後の姿にたどり着いた！';
       drawHero(info.level);
       renderTitle(info);
 
       // メインクエスト
       const goalsEl = document.getElementById('goals');
       if (state.goals.length === 0) {
-        goalsEl.innerHTML = '<div class="empty">もくひょうを ついかしよう</div>';
+        goalsEl.innerHTML = '<div class="empty">目標を追加しよう</div>';
       } else {
         goalsEl.innerHTML = state.goals.map(renderGoal).join('');
       }
@@ -728,15 +728,15 @@
       // ごほうびショップ
       const rewardsEl = document.getElementById('rewards');
       if (state.rewards.length === 0) {
-        rewardsEl.innerHTML = '<div class="empty">ごほうびを ならべよう</div>';
+        rewardsEl.innerHTML = '<div class="empty">ご褒美を並べよう</div>';
       } else {
         rewardsEl.innerHTML = state.rewards.map(function (r) {
           const canBuy = state.gold >= r.price;
           return '<div class="task">'
             + '<span class="name">' + esc(r.name) + '</span>'
             + '<span class="xp">' + r.price + ' G</span>'
-            + '<button onclick="buyReward(\'' + r.id + '\', this)"' + (canBuy ? '' : ' disabled') + '>かう</button>'
-            + '<button class="del" onclick="deleteReward(\'' + r.id + '\', this)" title="けす">✕</button>'
+            + '<button onclick="buyReward(\'' + r.id + '\', this)"' + (canBuy ? '' : ' disabled') + '>買う</button>'
+            + '<button class="del" onclick="deleteReward(\'' + r.id + '\', this)" title="消す">✕</button>'
             + '</div>';
         }).join('');
       }
@@ -744,33 +744,33 @@
       // まいにちのクエスト
       const habitsEl = document.getElementById('habits');
       if (state.habits.length === 0) {
-        habitsEl.innerHTML = '<div class="empty">まいにちの クエストは ありません</div>';
+        habitsEl.innerHTML = '<div class="empty">習慣はありません</div>';
       } else {
         habitsEl.innerHTML = state.habits.map(function (h) {
           const streak = h.streak > 0
-            ? ' <span class="streak">れんぞく ' + h.streak + (h.unit || 'にち') + '</span>'
+            ? ' <span class="streak">連続 ' + h.streak + (h.unit || '日') + '</span>'
             : '';
           // やらなくていい日（曜日指定のおやすみ・週の回数を達成ずみ）は うすく出す。やってもOK
           const rest = !h.doneToday && !h.dueToday;
           let action;
-          if (h.doneToday) action = '<span class="cleared">たっせい</span>';
+          if (h.doneToday) action = '<span class="cleared">達成</span>';
           else if (rest) action = '<button onclick="completeHabit(\'' + h.id + '\', this)">やる</button>';
-          else action = '<button onclick="completeHabit(\'' + h.id + '\', this)">たおす</button>';
+          else action = '<button onclick="completeHabit(\'' + h.id + '\', this)">倒す</button>';
           let label = freqName(h);
-          if (h.freqType === 'week') label += '・こんしゅう ' + h.weekCount + '/' + h.times;
+          if (h.freqType === 'week') label += '・今週 ' + h.weekCount + '/' + h.times;
           let html = '<div class="task' + (h.doneToday ? ' done' : '') + (rest ? ' rest' : '') + '">'
             + '<span class="name">' + esc(h.name)
-            + '<span class="due-wrap"><button class="freq-chip" onclick="editFreq(\'' + h.id + '\')" title="ひんどを かえる">🔁 ' + label + '</button>'
+            + '<span class="due-wrap"><button class="freq-chip" onclick="editFreq(\'' + h.id + '\')" title="頻度を変える">🔁 ' + label + '</button>'
             + streak
-            + (rest ? ' <span class="rest-label">' + (h.freqType === 'week' ? 'こんしゅうは OK' : 'きょうは おやすみ') + '</span>' : '')
+            + (rest ? ' <span class="rest-label">' + (h.freqType === 'week' ? '今週はOK' : '今日は休み') + '</span>' : '')
             + '</span></span>'
             + '<span class="xp">+' + h.xp + '</span>'
             + action
-            + '<button class="del" onclick="deleteHabit(\'' + h.id + '\', this)" title="けす">✕</button>'
+            + '<button class="del" onclick="deleteHabit(\'' + h.id + '\', this)" title="消す">✕</button>'
             + '</div>';
           if (editingFreq === h.id) {
             html += '<div class="freq-edit">' + freqUi('fe', h) + '<div class="row">'
-              + '<button onclick="saveFreq(\'' + h.id + '\', this)">ほぞん</button>'
+              + '<button onclick="saveFreq(\'' + h.id + '\', this)">保存</button>'
               + '<button onclick="editFreq(\'\')">やめる</button></div></div>';
           }
           return html;
@@ -785,23 +785,23 @@
       // ふつうのクエスト（期限が近い順）
       const list = document.getElementById('list');
       if (state.tasks.length === 0) {
-        list.innerHTML = '<div class="empty">クエストは ありません</div>';
+        list.innerHTML = '<div class="empty">クエストはありません</div>';
         return;
       }
       list.innerHTML = state.tasks.map(function (t) {
         const d = dueInfo(t.due);
         let html = '<div class="task' + (d.cls === 'over' ? ' over' : '') + '">'
           + '<span class="name">' + esc(t.name)
-          + '<span class="due-wrap"><button class="due ' + d.cls + '" onclick="editDue(\'' + t.id + '\')" title="きげんを かえる">' + d.text + '</button></span></span>'
+          + '<span class="due-wrap"><button class="due ' + d.cls + '" onclick="editDue(\'' + t.id + '\')" title="期限を変える">' + d.text + '</button></span></span>'
           + '<span class="xp">+' + t.xp + '</span>'
-          + '<button onclick="completeTask(\'' + t.id + '\', this)">たおす</button>'
-          + '<button class="del" onclick="deleteTask(\'' + t.id + '\', this)" title="けす">✕</button>'
+          + '<button onclick="completeTask(\'' + t.id + '\', this)">倒す</button>'
+          + '<button class="del" onclick="deleteTask(\'' + t.id + '\', this)" title="消す">✕</button>'
           + '</div>';
         if (editingDue === t.id) {
           html += '<div class="due-edit">'
             + '<input type="date" id="dueEdit" value="' + esc(t.due || '') + '">'
-            + '<button onclick="saveDue(\'' + t.id + '\', this, false)">ほぞん</button>'
-            + (t.due ? '<button onclick="saveDue(\'' + t.id + '\', this, true)">きげんなし</button>' : '')
+            + '<button onclick="saveDue(\'' + t.id + '\', this, false)">保存</button>'
+            + (t.due ? '<button onclick="saveDue(\'' + t.id + '\', this, true)">期限なし</button>' : '')
             + '</div>';
         }
         return html;
@@ -813,14 +813,14 @@
 
     // 期限の表示（のこり日数と色）
     function dueInfo(due) {
-      if (!due) return { text: '📅 きげんを つける', cls: 'none' };
+      if (!due) return { text: '📅 期限をつける', cls: 'none' };
       const today = state.today || '';
       const diff = Math.round((Date.parse(due) - Date.parse(today)) / 86400000);
       const md = (+due.slice(5, 7)) + '/' + (+due.slice(8, 10));
-      if (diff < 0) return { text: 'きげんぎれ ' + md, cls: 'over' };
-      if (diff === 0) return { text: 'きょうまで', cls: 'soon' };
-      if (diff === 1) return { text: 'あしたまで', cls: 'soon' };
-      if (diff <= 3) return { text: 'あと' + diff + 'にち', cls: 'soon' };
+      if (diff < 0) return { text: '期限切れ ' + md, cls: 'over' };
+      if (diff === 0) return { text: '今日まで', cls: 'soon' };
+      if (diff === 1) return { text: '明日まで', cls: 'soon' };
+      if (diff <= 3) return { text: 'あと' + diff + '日', cls: 'soon' };
       return { text: md + 'まで', cls: '' };
     }
 
@@ -858,7 +858,7 @@
       const box = document.getElementById('cal');
       const btn = document.getElementById('calBtn');
       btn.style.display = state.habits.length ? '' : 'none';
-      btn.textContent = (showCal ? '▼' : '▶') + ' カレンダーを みる';
+      btn.textContent = (showCal ? '▼' : '▶') + ' カレンダーを見る';
       box.style.display = showCal ? '' : 'none';
       if (!showCal || !state.today) return;
 
@@ -880,7 +880,7 @@
           cells += '<i class="' + cls + '" title="' + d + '"></i>';
         }
         return '<div class="cal-habit">'
-          + '<div class="cal-head"><span>' + esc(h.name) + '</span><span>12しゅうで ' + count + 'にち</span></div>'
+          + '<div class="cal-head"><span>' + esc(h.name) + '</span><span>12週間で ' + count + '日</span></div>'
           + '<div class="cal-grid">' + cells + '</div></div>';
       }).join('');
     }
@@ -894,15 +894,15 @@
       document.getElementById('rvRange').textContent = md(r.from) + '〜' + md(r.to);
 
       const diff = r.xp - r.lastWeekXp;
-      let html = '<div><span class="small">かせいだ けいけんち</span> <span class="rv-xp">' + r.xp + '</span> '
+      let html = '<div><span class="small">稼いだ経験値</span> <span class="rv-xp">' + r.xp + '</span> '
         + (diff >= 0
-          ? '<span class="rv-up">せんしゅうより +' + diff + '</span>'
-          : '<span class="rv-down">せんしゅうより ' + diff + '</span>')
+          ? '<span class="rv-up">先週より +' + diff + '</span>'
+          : '<span class="rv-down">先週より ' + diff + '</span>')
         + '</div>';
 
       // 日ごとの棒グラフ
       const max = Math.max.apply(null, r.days.map(function (d) { return d.xp; }).concat([1]));
-      const WEEK = ['にち', 'げつ', 'か', 'すい', 'もく', 'きん', 'ど'];
+      const WEEK = ['日', '月', '火', '水', '木', '金', '土'];
       html += '<div class="rv-chart">' + r.days.map(function (d) {
         const h = Math.round(d.xp / max * 100);
         return '<div class="rv-bar' + (d.xp ? '' : ' zero') + '" style="height: ' + h + '%" title="' + md(d.date) + '：' + d.xp + '"></div>';
@@ -911,21 +911,21 @@
           return '<span>' + WEEK[new Date(d.date + 'T00:00:00Z').getUTCDay()] + '</span>';
         }).join('') + '</div>';
 
-      html += '<div class="rv-h">すすんだ メインクエスト（' + r.steps.length + '）</div>'
+      html += '<div class="rv-h">進んだメインクエスト（' + r.steps.length + '）</div>'
         + (r.steps.length
           ? r.steps.map(function (s) { return '<div class="rv-item">' + esc(s.goal) + '：' + esc(s.name) + '</div>'; }).join('')
-          : '<div class="small">まだ ないよ。つぎの1ぽを たおそう</div>');
+          : '<div class="small">まだないよ。次の一歩を倒そう</div>');
 
-      html += '<div class="rv-h">たおした クエスト（' + r.quests.length + '）</div>'
+      html += '<div class="rv-h">倒したクエスト（' + r.quests.length + '）</div>'
         + (r.quests.length
           ? r.quests.map(function (q) { return '<div class="rv-item">' + esc(q.name) + '</div>'; }).join('')
-          : '<div class="small">まだ ないよ</div>');
+          : '<div class="small">まだないよ</div>');
 
       if (r.habits.length) {
-        html += '<div class="rv-h">まいにちの クエスト</div>'
+        html += '<div class="rv-h">習慣</div>'
           + r.habits.map(function (h) {
             const target = h.target || 7;
-            return '<div class="rv-habit"><span>' + esc(h.name) + '</span><span class="' + (h.days >= target ? 'gold' : 'small') + '">' + h.days + ' / ' + target + (h.unit || 'にち') + '</span></div>';
+            return '<div class="rv-habit"><span>' + esc(h.name) + '</span><span class="' + (h.days >= target ? 'gold' : 'small') + '">' + h.days + ' / ' + target + (h.unit || '日') + '</span></div>';
           }).join('');
       }
       el.innerHTML = html;
@@ -948,16 +948,16 @@
 
       if (next) {
         const d = dueInfo(next.due);
-        html += '<div class="task' + (d.cls === 'over' ? ' over' : '') + '"><span class="next-label">つぎ：</span>'
+        html += '<div class="task' + (d.cls === 'over' ? ' over' : '') + '"><span class="next-label">次：</span>'
           + '<span class="name">' + esc(next.name)
-          + '<span class="due-wrap"><button class="due ' + d.cls + '" onclick="editStepDue(\'' + next.id + '\')" title="きげんを かえる">' + d.text + '</button></span></span>'
+          + '<span class="due-wrap"><button class="due ' + d.cls + '" onclick="editStepDue(\'' + next.id + '\')" title="期限を変える">' + d.text + '</button></span></span>'
           + '<span class="xp">+100</span>'
-          + '<button onclick="completeStep(\'' + next.id + '\', this)">たおす</button></div>'
+          + '<button onclick="completeStep(\'' + next.id + '\', this)">倒す</button></div>'
           + stepDueEditor(next);
       } else if (total > 0) {
         html += '<div class="gold">★ メインクエスト クリア！</div>';
       } else {
-        html += '<div class="small">ステップを ついかしよう</div>';
+        html += '<div class="small">ステップを追加しよう</div>';
       }
 
       if (open) {
@@ -967,27 +967,27 @@
           let dueHtml = '';
           if (!s.done && !(next && s.id === next.id)) {
             const d = dueInfo(s.due);
-            dueHtml = '<button class="due step-due ' + d.cls + '" onclick="editStepDue(\'' + s.id + '\')" title="きげんを かえる">' + (s.due ? d.text : '📅') + '</button>';
+            dueHtml = '<button class="due step-due ' + d.cls + '" onclick="editStepDue(\'' + s.id + '\')" title="期限を変える">' + (s.due ? d.text : '📅') + '</button>';
           }
           return '<div class="task"><span class="name ' + cls + '">' + esc(s.name) + '</span>'
             + dueHtml
-            + (s.done ? '' : '<button class="del" onclick="deleteStep(\'' + s.id + '\', this)" title="けす">✕</button>')
+            + (s.done ? '' : '<button class="del" onclick="deleteStep(\'' + s.id + '\', this)" title="消す">✕</button>')
             + '</div>'
             + (s.done || (next && s.id === next.id) ? '' : stepDueEditor(s));
         }).join('') + '</div>'
           + '<div class="goal-tools">'
-          + '<input id="step-' + g.id + '" type="text" maxlength="100" placeholder="ステップを ついか">'
+          + '<input id="step-' + g.id + '" type="text" maxlength="100" placeholder="ステップを追加">'
           + '<select id="steppos-' + g.id + '">'
-          + '<option value="">さいごに いれる</option>'
+          + '<option value="">最後に入れる</option>'
           + g.steps.filter(function (s) { return !s.done; }).map(function (s) {
-              return '<option value="' + s.id + '">「' + esc(s.name.length > 20 ? s.name.slice(0, 20) + '…' : s.name) + '」の まえ</option>';
+              return '<option value="' + s.id + '">「' + esc(s.name.length > 20 ? s.name.slice(0, 20) + '…' : s.name) + '」の前</option>';
             }).join('')
           + '</select>'
-          + '<button onclick="addStep(\'' + g.id + '\', this)">ついか</button>'
+          + '<button onclick="addStep(\'' + g.id + '\', this)">追加</button>'
           + '</div>'
-          + '<div class="due-label" style="margin-top: 6px;">ついかする ステップの きげん（なくてもOK）</div>'
+          + '<div class="due-label" style="margin-top: 6px;">追加するステップの期限（なくてもOK）</div>'
           + '<input id="stepdue-' + g.id + '" type="date">'
-          + '<button class="danger" onclick="deleteGoal(\'' + g.id + '\', this)">この もくひょうを けす</button>';
+          + '<button class="danger" onclick="deleteGoal(\'' + g.id + '\', this)">この目標を消す</button>';
       }
       return html + '</div>';
     }
@@ -1008,7 +1008,7 @@
       document.getElementById('msg').style.display = 'none';
     }
     function showError(err) {
-      showMsg('エラーが おきた！<br><span class="small">' + esc(err.message || err) + '</span>');
+      showMsg('エラーが起きた！<br><span class="small">' + esc(err.message || err) + '</span>');
       document.getElementById('addBtn').disabled = false;
     }
 
@@ -1052,7 +1052,7 @@
       });
       const data = await res.json();
       if (data.error) {
-        if (data.error.indexOf('あいことば') >= 0) showTokenSetup(data.error);
+        if (data.error.indexOf('合言葉') >= 0) showTokenSetup(data.error);
         throw new Error(data.error);
       }
       return data.result;
@@ -1091,21 +1091,21 @@
     // ---------- タイトル画面 ----------
 
     function renderTitle(info) {
-      const name = state.heroName || 'ゆうしゃ';
+      const name = state.heroName || '勇者';
       document.getElementById('heroTitle').textContent = name;
       document.getElementById('titleName').textContent = name;
-      document.getElementById('titleSub').textContent = '— ' + name + 'の ぼうけん —';
+      document.getElementById('titleSub').textContent = '— ' + name + 'の冒険 —';
       drawHero(info.level, 'titleHero');
       document.getElementById('titleLv').textContent = 'Lv ' + info.level;
 
       const big = document.getElementById('bigGoalText');
       big.innerHTML = state.bigGoal
         ? esc(state.bigGoal)
-        : '<span class="big-goal-empty">まだ きまっていない（「かきかえる」から書こう）</span>';
+        : '<span class="big-goal-empty">まだ決まっていない（「書き換える」から書こう）</span>';
 
       const el = document.getElementById('titleGoals');
       if (state.goals.length === 0) {
-        el.innerHTML = '<div class="empty">もくひょうは まだ ありません</div>';
+        el.innerHTML = '<div class="empty">目標はまだありません</div>';
         return;
       }
       el.innerHTML = state.goals.map(function (g) {
@@ -1117,7 +1117,7 @@
           + '<div class="tg-head"><span class="goal-name">' + esc(g.name) + '</span>'
           + '<span class="goal-count">' + done + ' / ' + total + '</span></div>'
           + '<div class="gbar"><div style="width: ' + pct + '%"></div></div>'
-          + '<div class="tg-next">' + (next ? 'つぎ：' + esc(next.name) + titleDue(next.due) : '★ クリア！') + '</div>'
+          + '<div class="tg-next">' + (next ? '次：' + esc(next.name) + titleDue(next.due) : '★ クリア！') + '</div>'
           + '</div>';
       }).join('');
     }
@@ -1143,7 +1143,7 @@
       }).setBigGoal(document.getElementById('bigGoalInput').value);
     }
 
-    // 「ぼうけんを はじめる」でタイトル画面を閉じる
+    // 「冒険を始める」でタイトル画面を閉じる
     function startGame() {
       document.getElementById('title').classList.add('hide');
       window.scrollTo(0, 0);
@@ -1171,7 +1171,7 @@
         dueInput.value = '';
         btn.disabled = false;
         render();
-        showMsg('「' + esc(name) + '」が あらわれた！');
+        showMsg('「' + esc(name) + '」が現れた！');
       }).addTask(name, document.getElementById('diff').value, type, type === 'once' ? dueInput.value : '',
         type === 'daily' ? readFreqUi('fn') : '');
     }
@@ -1188,13 +1188,13 @@
     }
 
     // ---------- 習慣の頻度 ----------
-    const WD = ['にち', 'げつ', 'か', 'すい', 'もく', 'きん', 'ど'];
+    const WD = ['日', '月', '火', '水', '木', '金', '土'];
     let editingFreq = '';
 
     function freqName(h) {
-      if (h.freqType === 'week') return 'しゅう' + h.times + 'かい';
+      if (h.freqType === 'week') return '週' + h.times + '回';
       if (h.freqType === 'days') return (h.weekdays || []).map(function (d) { return WD[d]; }).join('・');
-      return 'まいにち';
+      return '毎日';
     }
 
     // 頻度をえらぶ部品（p は id の頭につける文字）
@@ -1204,12 +1204,12 @@
       const days = h && h.weekdays ? h.weekdays : [1, 3, 5];
       let html = '<div class="freq-ui" id="' + p + '-ui">'
         + '<select id="' + p + '-type">'
-        + '<option value="daily"' + (type === 'daily' ? ' selected' : '') + '>まいにち</option>'
-        + '<option value="week"' + (type === 'week' ? ' selected' : '') + '>しゅうに ○かい</option>'
-        + '<option value="days"' + (type === 'days' ? ' selected' : '') + '>ようびを えらぶ</option>'
+        + '<option value="daily"' + (type === 'daily' ? ' selected' : '') + '>毎日</option>'
+        + '<option value="week"' + (type === 'week' ? ' selected' : '') + '>週に○回</option>'
+        + '<option value="days"' + (type === 'days' ? ' selected' : '') + '>曜日を選ぶ</option>'
         + '</select>'
         + '<select id="' + p + '-times">';
-      for (let i = 1; i <= 6; i++) html += '<option value="' + i + '"' + (i === times ? ' selected' : '') + '>しゅうに ' + i + 'かい</option>';
+      for (let i = 1; i <= 6; i++) html += '<option value="' + i + '"' + (i === times ? ' selected' : '') + '>週に' + i + '回</option>';
       html += '</select><div class="wd" id="' + p + '-days">';
       [1, 2, 3, 4, 5, 6, 0].forEach(function (d) {
         const on = days.indexOf(d) >= 0;
@@ -1255,7 +1255,7 @@
         state = s;
         editingFreq = '';
         render();
-        showMsg('ひんどを かえた！');
+        showMsg('頻度を変えた！');
       }).setHabitFreq(id, value);
     }
 
@@ -1264,8 +1264,8 @@
       if (editingDue !== 'step:' + st.id) return '';
       return '<div class="due-edit">'
         + '<input type="date" id="dueEdit" value="' + esc(st.due || '') + '">'
-        + '<button onclick="saveStepDue(\'' + st.id + '\', this, false)">ほぞん</button>'
-        + (st.due ? '<button onclick="saveStepDue(\'' + st.id + '\', this, true)">きげんなし</button>' : '')
+        + '<button onclick="saveStepDue(\'' + st.id + '\', this, false)">保存</button>'
+        + (st.due ? '<button onclick="saveStepDue(\'' + st.id + '\', this, true)">期限なし</button>' : '')
         + '</div>';
     }
 
@@ -1295,20 +1295,20 @@
 
     // たおしたときのメッセージ（ふつう・まいにち共通）
     function victoryMsg(name, s, before, undo) {
-      let text = '「' + esc(name) + '」を たおした！<br>'
-        + 'けいけんち <span class="gold">' + s.gained + '</span> ポイントと '
-        + '<span class="gold">' + s.gained + 'G</span> を てにいれた！';
+      let text = '「' + esc(name) + '」を倒した！<br>'
+        + '経験値 <span class="gold">' + s.gained + '</span> ポイントと '
+        + '<span class="gold">' + s.gained + 'G</span> を手に入れた！';
       if (s.bonus > 0) {
-        text += '<br><span class="streak">れんぞく ' + s.streak + (s.streakUnit || 'にち') + '！ ボーナス +' + s.bonus + '</span>';
+        text += '<br><span class="streak">連続 ' + s.streak + (s.streakUnit || '日') + '！ ボーナス +' + s.bonus + '</span>';
       }
       if (s.goalCleared) {
         text += '<br><span class="gold">★ メインクエスト「' + esc(s.goalCleared) + '」 クリア！ ボーナス +500</span>';
       }
       const after = levelInfo(s.totalXp).level;
       if (after > before) {
-        text += '<br><span class="gold">★ レベルが ' + after + ' に あがった！</span>';
+        text += '<br><span class="gold">★ レベルが ' + after + ' に上がった！</span>';
         if (stageOf(after) !== stageOf(before)) {
-          text += '<br><span class="gold">✦ ' + esc(state.heroName || 'ゆうしゃ') + 'の すがたが かわった！</span>';
+          text += '<br><span class="gold">✦ ' + esc(state.heroName || '勇者') + 'の姿が変わった！</span>';
         }
       }
       showMsg(text + (undo || ''));
@@ -1317,7 +1317,7 @@
     // ---------- とりけし・ゴミばこ ----------
 
     function undoBtn(kind, id) {
-      return '<div style="text-align: right; margin-top: 6px;"><button class="link-btn" onclick="undoDone(\'' + kind + '\', \'' + id + '\', this)">↩ まちがえた！ とりけす</button></div>';
+      return '<div style="text-align: right; margin-top: 6px;"><button class="link-btn" onclick="undoDone(\'' + kind + '\', \'' + id + '\', this)">↩ 間違えた！取り消す</button></div>';
     }
 
     // けしたあと：ゴミばこに入れたことと「もとにもどす」を出す
@@ -1325,8 +1325,8 @@
       state = s;
       render();
       if (s.trashed) {
-        showMsg('「' + esc(s.trashed.name) + '」を ゴミばこに いれた。'
-          + '<div style="text-align: right; margin-top: 6px;"><button class="link-btn" onclick="restoreItem(\'' + s.trashed.kind + '\', \'' + s.trashed.id + '\', this)">↩ もとに もどす</button></div>');
+        showMsg('「' + esc(s.trashed.name) + '」をゴミ箱に入れた。'
+          + '<div style="text-align: right; margin-top: 6px;"><button class="link-btn" onclick="restoreItem(\'' + s.trashed.kind + '\', \'' + s.trashed.id + '\', this)">↩ 元に戻す</button></div>');
       }
     }
 
@@ -1335,7 +1335,7 @@
       server().withSuccessHandler(function (s) {
         state = s;
         render();
-        if (s.restored) showMsg('「' + esc(s.restored) + '」を もとに もどした！');
+        if (s.restored) showMsg('「' + esc(s.restored) + '」を元に戻した！');
       }).restoreItem(kind, id);
     }
 
@@ -1346,15 +1346,15 @@
         state = s;
         render();
         if (s.undone) {
-          showMsg('「' + esc(s.undone) + '」の たっせいを とりけした。<br>'
-            + '<span class="small">けいけんちと ゴールドが ' + s.lost + ' へった</span>');
+          showMsg('「' + esc(s.undone) + '」の達成を取り消した。<br>'
+            + '<span class="small">経験値とゴールドが ' + s.lost + ' 減った</span>');
         } else {
-          showMsg('とりけせなかった（もう とりけしずみ かも）');
+          showMsg('取り消せなかった（もう取り消し済みかも）');
         }
       })[fn](id);
     }
 
-    const KIND_LABEL = { task: 'クエスト', habit: 'まいにち', reward: 'ごほうび', step: 'ステップ', goal: 'もくひょう' };
+    const KIND_LABEL = { task: 'クエスト', habit: '習慣', reward: 'ご褒美', step: 'ステップ', goal: '目標' };
 
     function renderHistory() {
       const done = state.done || [];
@@ -1366,16 +1366,16 @@
           + '<span class="name">' + esc(d.name)
           + '<span class="due-wrap"><span class="hist-kind">' + KIND_LABEL[d.kind] + (d.sub ? '・' + esc(d.sub) : '') + '</span></span></span>'
           + '<span class="xp">+' + d.xp + '</span>'
-          + '<button onclick="undoDone(\'' + d.kind + '\', \'' + d.id + '\', this)">とりけす</button>'
+          + '<button onclick="undoDone(\'' + d.kind + '\', \'' + d.id + '\', this)">取り消す</button>'
           + '</div>';
-      }).join('') : '<div class="empty">この1しゅうかんで たおしたものは ないよ</div>';
+      }).join('') : '<div class="empty">この1週間で倒したものはないよ</div>';
       document.getElementById('trashList').innerHTML = trash.length ? trash.map(function (t) {
         return '<div class="task">'
           + '<span class="name">' + esc(t.name)
           + '<span class="due-wrap"><span class="hist-kind">' + KIND_LABEL[t.kind] + (t.sub ? '・' + esc(t.sub) : '') + '</span></span></span>'
-          + '<button onclick="restoreItem(\'' + t.kind + '\', \'' + t.id + '\', this)">もどす</button>'
+          + '<button onclick="restoreItem(\'' + t.kind + '\', \'' + t.id + '\', this)">戻す</button>'
           + '</div>';
-      }).join('') : '<div class="empty">ゴミばこは からっぽ</div>';
+      }).join('') : '<div class="empty">ゴミ箱は空っぽ</div>';
     }
 
     function completeTask(id, btn) {
@@ -1397,7 +1397,7 @@
         state = s;
         render();
         const h2 = s.habits.find(function (x) { return x.id === id; });
-        s.streakUnit = h2 ? h2.unit : 'にち';
+        s.streakUnit = h2 ? h2.unit : '日';
         if (s.gained) victoryMsg(habit ? habit.name : '', s, before, undoBtn('habit', id));
       }).completeHabit(id);
     }
@@ -1421,7 +1421,7 @@
       const price = Math.floor(Number(priceEl.value));
       if (!name) return;
       if (!(price > 0)) {
-        showMsg('ねだんを 1いじょうの かずで いれてね');
+        showMsg('値段を1以上の数で入れてね');
         return;
       }
       const btn = document.getElementById('rewardBtn');
@@ -1432,7 +1432,7 @@
         priceEl.value = '';
         btn.disabled = false;
         render();
-        showMsg('ショップに「' + esc(name) + '」が ならんだ！');
+        showMsg('ショップに「' + esc(name) + '」が並んだ！');
       }).addReward(name, price);
     }
 
@@ -1440,16 +1440,16 @@
       const reward = state.rewards.find(function (r) { return r.id === id; });
       if (!reward) return;
       // まちがって押したときのために確認する
-      if (!confirm('「' + reward.name + '」を ' + reward.price + 'G で かいますか？')) return;
+      if (!confirm('「' + reward.name + '」を ' + reward.price + 'G で買いますか？')) return;
       btn.disabled = true;
       server().withSuccessHandler(function (s) {
         state = s;
         render();
         if (s.bought) {
-          showMsg('「' + esc(reward.name) + '」を てにいれた！<br>'
-            + '<span class="small">ほんものの ごほうびを たのしもう！</span>');
+          showMsg('「' + esc(reward.name) + '」を手に入れた！<br>'
+            + '<span class="small">本物のご褒美を楽しもう！</span>');
         } else {
-          showMsg('ゴールドが たりない！');
+          showMsg('ゴールドが足りない！');
         }
       }).buyReward(id);
     }
@@ -1496,7 +1496,7 @@
         const added = s.goals[s.goals.length - 1];
         if (added) openGoals[added.id] = true;
         render();
-        showMsg('あたらしい メインクエスト「' + esc(name) + '」が はじまった！');
+        showMsg('新しいメインクエスト「' + esc(name) + '」が始まった！');
       }).addGoal(name, noteEl.value);
     }
 
