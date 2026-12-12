@@ -159,6 +159,21 @@
     .freq-edit { padding: 4px 0 8px; }
     .step-due { margin-left: 6px; }
 
+    /* Museとの連携 */
+    .note-bubble { max-width: 520px; margin: 10px auto 14px; border: 2px solid #8cf; border-radius: 8px;
+      padding: 8px 12px; font-size: 14px; text-align: left; color: #def; background: #0b1a2a; }
+    .note-from { color: #8cf; font-size: 12px; }
+    .sync-btn { flex: 0 0 48px !important; }
+    .prop { padding: 8px 0; border-bottom: 1px dashed #444; }
+    .prop:last-child { border-bottom: none; }
+    .prop-src { font-size: 12px; color: #8cf; }
+    .prop-src.claude { color: #f9c; }
+    .prop-text { font-size: 15px; margin: 2px 0 6px; word-break: break-all; }
+    .prop-btns { display: flex; gap: 8px; justify-content: flex-end; }
+    .tl-row.nt::before { border-color: #8cf; background: #000; border-radius: 50%; }
+    .tl-row.nt .tl-time { color: #8cf; }
+    .tl-note { color: #def; }
+
     /* 画面の切り替えタブ */
     .tabs { position: sticky; top: 0; z-index: 50; display: flex; gap: 8px; background: #000;
       padding: 6px 0 10px; margin-bottom: 6px; }
@@ -229,7 +244,7 @@
     /* スマホ：1列。列の箱は無視して、ウィンドウをこの順番で並べる */
     .layout { display: flex; flex-direction: column; }
     .col { display: contents; }
-    .w-status { order: 1; } .w-day { order: 2; } .w-goals { order: 3; } .w-new { order: 4; } .w-habits { order: 5; }
+    .w-status { order: 1; } .w-prop { order: 2; } .w-goals { order: 3; } .w-new { order: 4; } .w-habits { order: 5; }
     .w-tasks { order: 6; } .w-review { order: 7; } .w-rewards { order: 8; } .w-history { order: 9; }
 
     /* タブレット・小さめのパソコン：2列（ショップは下） */
@@ -309,6 +324,7 @@
       <div class="title-sub" id="titleSub">&nbsp;</div>
       <canvas id="titleHero" width="32" height="32"></canvas>
       <div class="title-name"><span id="titleName"></span>　<span id="titleLv">Lv -</span></div>
+      <div class="note-bubble" id="titleNote" style="display: none;"></div>
 
       <div class="win big-goal">
         <div class="big-goal-label">★ でっかい目標 ★</div>
@@ -356,6 +372,7 @@
     <div class="tabs">
       <button id="tabMain" class="on" onclick="showTab('main')">⚔ 冒険</button>
       <button id="tabDay" onclick="showTab('day')">📅 1日の記録</button>
+      <button id="syncBtn" class="sync-btn" onclick="syncNow(this)" title="Museと今すぐ同期">🔄</button>
     </div>
 
     <div class="layout" id="mainView">
@@ -418,6 +435,12 @@
         </div>
       </div>
       <div class="col col-b">
+        <!-- MuseやClaudeからの提案 -->
+        <div class="win w-prop" id="propWin" style="display: none;">
+          <div class="win-title">提案　<span class="small">（採用するとクエストになる）</span></div>
+          <div id="proposals"></div>
+        </div>
+
         <!-- メインクエスト（目標） -->
         <div class="win w-goals">
           <div class="win-title">メインクエスト　<span class="small">（目標を押すと道のりが開く）</span></div>
@@ -845,6 +868,7 @@
         bindFreqUi('fe');
       }
 
+      renderProposals();
       renderCal();
       renderReview();
       renderHistory();
@@ -1165,6 +1189,15 @@
       drawHero(info.level, 'titleHero');
       document.getElementById('titleLv').textContent = 'Lv ' + info.level;
 
+      // Museからのひとこと
+      const noteEl = document.getElementById('titleNote');
+      if (state.note) {
+        noteEl.innerHTML = '<div class="note-from">💬 ' + esc(state.note.from) + 'より（' + esc(state.note.time) + '）</div>' + esc(state.note.text);
+        noteEl.style.display = '';
+      } else {
+        noteEl.style.display = 'none';
+      }
+
       const big = document.getElementById('bigGoalText');
       big.innerHTML = state.bigGoal
         ? esc(state.bigGoal)
@@ -1223,6 +1256,58 @@
         render();
         loadDay(dayDate || s.today);
       }).getState();
+    }
+
+    // ---------- 提案（MuseやClaudeから） ----------
+    function renderProposals() {
+      const list = state.proposals || [];
+      document.getElementById('propWin').style.display = list.length ? '' : 'none';
+      document.getElementById('proposals').innerHTML = list.map(function (p) {
+        const claude = p.source === 'Claude';
+        return '<div class="prop">'
+          + '<div class="prop-src' + (claude ? ' claude' : '') + '">' + (claude ? '🧠 Claudeの提案' : '💬 Museの提案')
+          + '　' + (p.kind === 'ステップ' && p.goal ? '「' + esc(p.goal) + '」の次のステップに' : '普通のクエストに') + '</div>'
+          + '<div class="prop-text">' + esc(p.text) + (p.due ? '　<span class="due">' + dueInfo(p.due).text + '</span>' : '') + '</div>'
+          + '<div class="prop-btns">'
+          + '<button class="link-btn" onclick="rejectProposal(\'' + p.id + '\', this)">見送る</button>'
+          + '<button onclick="acceptProposal(\'' + p.id + '\', this)">採用</button>'
+          + '</div></div>';
+      }).join('');
+    }
+
+    function acceptProposal(id, btn) {
+      btn.disabled = true;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        render();
+        if (s.accepted) showMsg('採用した！<br><span class="small">' + esc(s.accepted) + '</span>');
+      }).acceptProposal(id);
+    }
+
+    function rejectProposal(id, btn) {
+      btn.disabled = true;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        render();
+      }).rejectProposal(id);
+    }
+
+    // Museと今すぐ同期
+    function syncNow(btn) {
+      btn.disabled = true;
+      btn.textContent = '⏳';
+      server().withFailureHandler(function (e) {
+        btn.disabled = false;
+        btn.textContent = '🔄';
+        showError(e);
+      }).withSuccessHandler(function (s) {
+        btn.disabled = false;
+        btn.textContent = '🔄';
+        state = s;
+        render();
+        if (dayDate) loadDay(dayDate);
+        showMsg('Museと同期した！');
+      }).syncNow();
     }
 
     // ---------- 画面の切り替え（冒険 / 1日の記録） ----------
@@ -1295,6 +1380,7 @@
         items.push({ time: e.start, type: 'ev', e: e });
       });
       d.done.forEach(function (x) { items.push({ time: x.time, type: 'dn', x: x }); });
+      (d.notes || []).forEach(function (n) { items.push({ time: n.time, type: 'nt', n: n }); });
       items.sort(function (a, b) {
         if (a.time !== b.time) return a.time < b.time ? -1 : 1;
         return a.type === b.type ? 0 : (a.type === 'ev' ? -1 : 1);
@@ -1313,6 +1399,10 @@
             + (e.location ? '・' + esc(e.location) : '') + '・' + esc(e.source) + '</span></span>'
             + (e.id ? '<button class="del" onclick="deletePlan(\'' + e.id + '\', this)" title="消す">✕</button>' : '')
             + '</div>';
+        } else if (it.type === 'nt') {
+          rows += '<div class="tl-row nt"><span class="tl-time">' + it.n.time + '</span>'
+            + '<span class="tl-body"><span class="tl-note">💬 ' + esc(it.n.text) + '</span>'
+            + '<br><span class="tl-sub">' + esc(it.n.from) + 'からのひとこと</span></span></div>';
         } else {
           const x = it.x;
           rows += '<div class="tl-row dn"><span class="tl-time">' + x.time + '</span>'
