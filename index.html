@@ -159,6 +159,14 @@
     .freq-edit { padding: 4px 0 8px; }
     .step-due { margin-left: 6px; }
 
+    /* 画面の切り替えタブ */
+    .tabs { position: sticky; top: 0; z-index: 50; display: flex; gap: 8px; background: #000;
+      padding: 6px 0 10px; margin-bottom: 6px; }
+    .tabs button { flex: 1; font-size: 16px; padding: 10px 6px; border-color: #555; color: #aaa; }
+    .tabs button.on { border-color: #fff; color: #fff; background: #123; }
+    .day-view { max-width: 720px; margin: 0 auto; }
+    @media (min-width: 900px) { .tabs { max-width: 520px; margin: 0 auto 12px; } }
+
     /* 1日の記録 */
     .day-nav { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
     .day-nav input { flex: 1; margin: 0; min-width: 0; }
@@ -344,7 +352,13 @@
   <div class="wrap">
     <h1>ライフクエスト</h1>
 
-    <div class="layout">
+    <!-- 画面の切り替え -->
+    <div class="tabs">
+      <button id="tabMain" class="on" onclick="showTab('main')">⚔ 冒険</button>
+      <button id="tabDay" onclick="showTab('day')">📅 1日の記録</button>
+    </div>
+
+    <div class="layout" id="mainView">
       <div class="col col-a">
         <!-- ステータス -->
         <div class="win w-status">
@@ -425,30 +439,6 @@
         </div>
       </div>
       <div class="col col-c">
-        <!-- 1日の記録（予定・やったこと・ひとこと日記） -->
-        <div class="win w-day">
-          <div class="win-title">1日の記録</div>
-          <div class="day-nav">
-            <button onclick="moveDay(-1)" title="前の日">◀</button>
-            <input type="date" id="dayDate" onchange="loadDay(this.value)">
-            <button onclick="moveDay(1)" title="次の日">▶</button>
-            <button class="link-btn" onclick="loadDay(state.today)">今日</button>
-          </div>
-          <div id="day"><div class="loading">読み込み中…</div></div>
-          <details class="hist">
-            <summary>＋ 予定を追加</summary>
-            <div class="plan-add">
-              <input type="time" id="planStart" aria-label="始まり">
-              <input type="time" id="planEnd" aria-label="終わり">
-              <input type="text" id="planTitle" maxlength="100" placeholder="内容（例：授業）">
-              <button onclick="addPlan(this)">追加</button>
-            </div>
-          </details>
-          <div class="due-label" style="margin-top: 10px;">ひとこと日記 <span class="diary-saved" id="diarySaved"></span></div>
-          <textarea id="diary" maxlength="1000" placeholder="今日はどんな日だった？"></textarea>
-          <div style="text-align: right; margin-top: 6px;"><button onclick="saveDiary(this)">保存</button></div>
-        </div>
-
         <!-- この1週間のふりかえり -->
         <div class="win w-review">
           <div class="win-title">この1週間の振り返り　<span class="rv-range" id="rvRange"></span></div>
@@ -479,6 +469,33 @@
           </details>
         </div>
       </div>
+    </div>
+
+    <!-- 1日の記録（別タブ） -->
+    <div class="day-view" id="dayView" style="display: none;">
+        <!-- 1日の記録（予定・やったこと・ひとこと日記） -->
+        <div class="win w-day" id="dayWin">
+          <div class="win-title">1日の記録</div>
+          <div class="day-nav">
+            <button onclick="moveDay(-1)" title="前の日">◀</button>
+            <input type="date" id="dayDate" onchange="loadDay(this.value)">
+            <button onclick="moveDay(1)" title="次の日">▶</button>
+            <button class="link-btn" onclick="loadDay(state.today)">今日</button>
+          </div>
+          <div id="day"><div class="loading">読み込み中…</div></div>
+          <details class="hist">
+            <summary>＋ 予定を追加</summary>
+            <div class="plan-add">
+              <input type="time" id="planStart" aria-label="始まり">
+              <input type="time" id="planEnd" aria-label="終わり">
+              <input type="text" id="planTitle" maxlength="100" placeholder="内容（例：授業）">
+              <button onclick="addPlan(this)">追加</button>
+            </div>
+          </details>
+          <div class="due-label" style="margin-top: 10px;">ひとこと日記 <span class="diary-saved" id="diarySaved"></span></div>
+          <textarea id="diary" maxlength="1000" placeholder="今日はどんな日だった？"></textarea>
+          <div style="text-align: right; margin-top: 6px;"><button onclick="saveDiary(this)">保存</button></div>
+        </div>
     </div>
   </div>
 
@@ -1208,6 +1225,25 @@
       }).getState();
     }
 
+    // ---------- 画面の切り替え（冒険 / 1日の記録） ----------
+    function showTab(name) {
+      const isDay = name === 'day';
+      document.getElementById('mainView').style.display = isDay ? 'none' : '';
+      document.getElementById('dayView').style.display = isDay ? '' : 'none';
+      document.getElementById('tabMain').classList.toggle('on', !isDay);
+      document.getElementById('tabDay').classList.toggle('on', isDay);
+      try { localStorage.setItem('lifeQuestTab', name); } catch (e) {}
+      if (isDay && state.today) loadDay(dayDate || state.today);
+      window.scrollTo(0, 0);
+    }
+
+    // 前に開いていたタブで始める
+    function restoreTab() {
+      let t = '';
+      try { t = localStorage.getItem('lifeQuestTab') || ''; } catch (e) {}
+      if (t === 'day') showTab('day');
+    }
+
     // ---------- 1日の記録 ----------
     let day = null;
     let dayDate = '';
@@ -1708,6 +1744,7 @@
     // iPhoneアプリ版では、合言葉を見るボタンは出さない
     if (!IS_GAS) document.getElementById('tokenArea').style.display = 'none';
 
+    restoreTab();
     load();
   </script>
 </body>
