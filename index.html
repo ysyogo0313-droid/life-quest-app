@@ -143,6 +143,22 @@
     .due-edit { display: flex; gap: 8px; padding: 0 0 8px; flex-wrap: wrap; }
     .due-edit input { flex: 1 1 150px; margin: 0; }
 
+    /* 習慣の頻度 */
+    .freq-chip { font-size: 12px; color: #8cf; border: none; padding: 0 2px; text-align: left; }
+    .task > button { flex-shrink: 0; white-space: nowrap; }
+    .task.rest .name { color: #777; }
+    .rest-label { color: #777; font-size: 12px; white-space: nowrap; }
+    .due-wrap .streak { font-size: 12px; white-space: nowrap; }
+    .freq-ui { margin-bottom: 8px; }
+    .freq-ui select { margin-bottom: 6px; }
+    .wd { display: flex; gap: 4px; flex-wrap: wrap; }
+    .wd label { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; min-height: 38px;
+      border: 2px solid #555; cursor: pointer; user-select: none; }
+    .wd input { display: none; }
+    .wd label.on { border-color: #fff; background: #246; }
+    .freq-edit { padding: 4px 0 8px; }
+    .step-due { margin-left: 6px; }
+
     /* きろく と ゴミばこ */
     .hist summary { cursor: pointer; color: #8cf; font-size: 14px; margin: 6px 0; }
     .hist-kind { color: #888; font-size: 12px; }
@@ -339,6 +355,10 @@
           <div id="dueBox">
             <div class="due-label">きげん（なくてもOK）</div>
             <input id="due" type="date">
+          </div>
+          <div id="freqBox" style="display: none;">
+            <div class="due-label">どのくらい やる？</div>
+            <div id="freqNew"></div>
           </div>
           <div class="row">
             <select id="diff">
@@ -728,19 +748,34 @@
       } else {
         habitsEl.innerHTML = state.habits.map(function (h) {
           const streak = h.streak > 0
-            ? '<span class="streak">れんぞく ' + h.streak + 'にち</span>'
+            ? ' <span class="streak">れんぞく ' + h.streak + (h.unit || 'にち') + '</span>'
             : '';
-          const action = h.doneToday
-            ? '<span class="cleared">たっせい</span>'
-            : '<button onclick="completeHabit(\'' + h.id + '\', this)">たおす</button>';
-          return '<div class="task' + (h.doneToday ? ' done' : '') + '">'
-            + '<span class="name">' + esc(h.name) + '</span>'
+          // やらなくていい日（曜日指定のおやすみ・週の回数を達成ずみ）は うすく出す。やってもOK
+          const rest = !h.doneToday && !h.dueToday;
+          let action;
+          if (h.doneToday) action = '<span class="cleared">たっせい</span>';
+          else if (rest) action = '<button onclick="completeHabit(\'' + h.id + '\', this)">やる</button>';
+          else action = '<button onclick="completeHabit(\'' + h.id + '\', this)">たおす</button>';
+          let label = freqName(h);
+          if (h.freqType === 'week') label += '・こんしゅう ' + h.weekCount + '/' + h.times;
+          let html = '<div class="task' + (h.doneToday ? ' done' : '') + (rest ? ' rest' : '') + '">'
+            + '<span class="name">' + esc(h.name)
+            + '<span class="due-wrap"><button class="freq-chip" onclick="editFreq(\'' + h.id + '\')" title="ひんどを かえる">🔁 ' + label + '</button>'
             + streak
+            + (rest ? ' <span class="rest-label">' + (h.freqType === 'week' ? 'こんしゅうは OK' : 'きょうは おやすみ') + '</span>' : '')
+            + '</span></span>'
             + '<span class="xp">+' + h.xp + '</span>'
             + action
             + '<button class="del" onclick="deleteHabit(\'' + h.id + '\', this)" title="けす">✕</button>'
             + '</div>';
+          if (editingFreq === h.id) {
+            html += '<div class="freq-edit">' + freqUi('fe', h) + '<div class="row">'
+              + '<button onclick="saveFreq(\'' + h.id + '\', this)">ほぞん</button>'
+              + '<button onclick="editFreq(\'\')">やめる</button></div></div>';
+          }
+          return html;
         }).join('');
+        bindFreqUi('fe');
       }
 
       renderCal();
@@ -889,7 +924,8 @@
       if (r.habits.length) {
         html += '<div class="rv-h">まいにちの クエスト</div>'
           + r.habits.map(function (h) {
-            return '<div class="rv-habit"><span>' + esc(h.name) + '</span><span class="' + (h.days >= 5 ? 'gold' : 'small') + '">' + h.days + ' / 7にち</span></div>';
+            const target = h.target || 7;
+            return '<div class="rv-habit"><span>' + esc(h.name) + '</span><span class="' + (h.days >= target ? 'gold' : 'small') + '">' + h.days + ' / ' + target + (h.unit || 'にち') + '</span></div>';
           }).join('');
       }
       el.innerHTML = html;
@@ -911,10 +947,13 @@
         + '<div class="gbar"><div style="width: ' + pct + '%"></div></div>';
 
       if (next) {
-        html += '<div class="task"><span class="next-label">つぎ：</span>'
-          + '<span class="name">' + esc(next.name) + '</span>'
+        const d = dueInfo(next.due);
+        html += '<div class="task' + (d.cls === 'over' ? ' over' : '') + '"><span class="next-label">つぎ：</span>'
+          + '<span class="name">' + esc(next.name)
+          + '<span class="due-wrap"><button class="due ' + d.cls + '" onclick="editStepDue(\'' + next.id + '\')" title="きげんを かえる">' + d.text + '</button></span></span>'
           + '<span class="xp">+100</span>'
-          + '<button onclick="completeStep(\'' + next.id + '\', this)">たおす</button></div>';
+          + '<button onclick="completeStep(\'' + next.id + '\', this)">たおす</button></div>'
+          + stepDueEditor(next);
       } else if (total > 0) {
         html += '<div class="gold">★ メインクエスト クリア！</div>';
       } else {
@@ -925,9 +964,16 @@
         if (g.note) html += '<div class="goal-note">' + esc(g.note) + '</div>';
         html += '<div class="road">' + g.steps.map(function (s) {
           const cls = s.done ? 'done' : (next && s.id === next.id ? 'now' : 'later');
+          let dueHtml = '';
+          if (!s.done && !(next && s.id === next.id)) {
+            const d = dueInfo(s.due);
+            dueHtml = '<button class="due step-due ' + d.cls + '" onclick="editStepDue(\'' + s.id + '\')" title="きげんを かえる">' + (s.due ? d.text : '📅') + '</button>';
+          }
           return '<div class="task"><span class="name ' + cls + '">' + esc(s.name) + '</span>'
+            + dueHtml
             + (s.done ? '' : '<button class="del" onclick="deleteStep(\'' + s.id + '\', this)" title="けす">✕</button>')
-            + '</div>';
+            + '</div>'
+            + (s.done || (next && s.id === next.id) ? '' : stepDueEditor(s));
         }).join('') + '</div>'
           + '<div class="goal-tools">'
           + '<input id="step-' + g.id + '" type="text" maxlength="100" placeholder="ステップを ついか">'
@@ -939,6 +985,8 @@
           + '</select>'
           + '<button onclick="addStep(\'' + g.id + '\', this)">ついか</button>'
           + '</div>'
+          + '<div class="due-label" style="margin-top: 6px;">ついかする ステップの きげん（なくてもOK）</div>'
+          + '<input id="stepdue-' + g.id + '" type="date">'
           + '<button class="danger" onclick="deleteGoal(\'' + g.id + '\', this)">この もくひょうを けす</button>';
       }
       return html + '</div>';
@@ -1069,7 +1117,7 @@
           + '<div class="tg-head"><span class="goal-name">' + esc(g.name) + '</span>'
           + '<span class="goal-count">' + done + ' / ' + total + '</span></div>'
           + '<div class="gbar"><div style="width: ' + pct + '%"></div></div>'
-          + '<div class="tg-next">' + (next ? 'つぎ：' + esc(next.name) : '★ クリア！') + '</div>'
+          + '<div class="tg-next">' + (next ? 'つぎ：' + esc(next.name) + titleDue(next.due) : '★ クリア！') + '</div>'
           + '</div>';
       }).join('');
     }
@@ -1124,13 +1172,124 @@
         btn.disabled = false;
         render();
         showMsg('「' + esc(name) + '」が あらわれた！');
-      }).addTask(name, document.getElementById('diff').value, type, type === 'once' ? dueInput.value : '');
+      }).addTask(name, document.getElementById('diff').value, type, type === 'once' ? dueInput.value : '',
+        type === 'daily' ? readFreqUi('fn') : '');
     }
 
-    // 期限は「いちどだけ」のときだけ出す
+    // 期限は「いちどだけ」、頻度は「しゅうかん」のときだけ出す
     function updateDueBox() {
-      document.getElementById('dueBox').style.display =
-        document.getElementById('type').value === 'once' ? '' : 'none';
+      const once = document.getElementById('type').value === 'once';
+      document.getElementById('dueBox').style.display = once ? '' : 'none';
+      document.getElementById('freqBox').style.display = once ? 'none' : '';
+      if (!once && !document.getElementById('freqNew').innerHTML) {
+        document.getElementById('freqNew').innerHTML = freqUi('fn', null);
+        bindFreqUi('fn');
+      }
+    }
+
+    // ---------- 習慣の頻度 ----------
+    const WD = ['にち', 'げつ', 'か', 'すい', 'もく', 'きん', 'ど'];
+    let editingFreq = '';
+
+    function freqName(h) {
+      if (h.freqType === 'week') return 'しゅう' + h.times + 'かい';
+      if (h.freqType === 'days') return (h.weekdays || []).map(function (d) { return WD[d]; }).join('・');
+      return 'まいにち';
+    }
+
+    // 頻度をえらぶ部品（p は id の頭につける文字）
+    function freqUi(p, h) {
+      const type = h ? h.freqType : 'daily';
+      const times = h && h.times ? h.times : 3;
+      const days = h && h.weekdays ? h.weekdays : [1, 3, 5];
+      let html = '<div class="freq-ui" id="' + p + '-ui">'
+        + '<select id="' + p + '-type">'
+        + '<option value="daily"' + (type === 'daily' ? ' selected' : '') + '>まいにち</option>'
+        + '<option value="week"' + (type === 'week' ? ' selected' : '') + '>しゅうに ○かい</option>'
+        + '<option value="days"' + (type === 'days' ? ' selected' : '') + '>ようびを えらぶ</option>'
+        + '</select>'
+        + '<select id="' + p + '-times">';
+      for (let i = 1; i <= 6; i++) html += '<option value="' + i + '"' + (i === times ? ' selected' : '') + '>しゅうに ' + i + 'かい</option>';
+      html += '</select><div class="wd" id="' + p + '-days">';
+      [1, 2, 3, 4, 5, 6, 0].forEach(function (d) {
+        const on = days.indexOf(d) >= 0;
+        html += '<label class="' + (on ? 'on' : '') + '"><input type="checkbox" value="' + d + '"' + (on ? ' checked' : '') + '>' + WD[d] + '</label>';
+      });
+      return html + '</div></div>';
+    }
+
+    function bindFreqUi(p) {
+      const typeEl = document.getElementById(p + '-type');
+      if (!typeEl) return;
+      const sync = function () {
+        document.getElementById(p + '-times').style.display = typeEl.value === 'week' ? '' : 'none';
+        document.getElementById(p + '-days').style.display = typeEl.value === 'days' ? '' : 'none';
+      };
+      typeEl.addEventListener('change', sync);
+      document.querySelectorAll('#' + p + '-days input').forEach(function (cb) {
+        cb.addEventListener('change', function () { cb.parentNode.classList.toggle('on', cb.checked); });
+      });
+      sync();
+    }
+
+    // えらんだ頻度を、サーバーに送る文字にする（'' / 'week:3' / 'days:1,4'）
+    function readFreqUi(p) {
+      const typeEl = document.getElementById(p + '-type');
+      if (!typeEl || typeEl.value === 'daily') return '';
+      if (typeEl.value === 'week') return 'week:' + document.getElementById(p + '-times').value;
+      const days = [];
+      document.querySelectorAll('#' + p + '-days input').forEach(function (cb) { if (cb.checked) days.push(cb.value); });
+      if (days.length === 0 || days.length === 7) return '';
+      return 'days:' + days.join(',');
+    }
+
+    function editFreq(id) {
+      editingFreq = editingFreq === id ? '' : id;
+      render();
+    }
+
+    function saveFreq(id, btn) {
+      const value = readFreqUi('fe');
+      btn.disabled = true;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        editingFreq = '';
+        render();
+        showMsg('ひんどを かえた！');
+      }).setHabitFreq(id, value);
+    }
+
+    // ---------- ステップの期限 ----------
+    function stepDueEditor(st) {
+      if (editingDue !== 'step:' + st.id) return '';
+      return '<div class="due-edit">'
+        + '<input type="date" id="dueEdit" value="' + esc(st.due || '') + '">'
+        + '<button onclick="saveStepDue(\'' + st.id + '\', this, false)">ほぞん</button>'
+        + (st.due ? '<button onclick="saveStepDue(\'' + st.id + '\', this, true)">きげんなし</button>' : '')
+        + '</div>';
+    }
+
+    function editStepDue(id) {
+      editingDue = editingDue === 'step:' + id ? '' : 'step:' + id;
+      render();
+    }
+
+    function saveStepDue(id, btn, clear) {
+      const input = document.getElementById('dueEdit');
+      const value = clear ? '' : (input ? input.value : '');
+      btn.disabled = true;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        editingDue = '';
+        render();
+      }).setStepDue(id, value);
+    }
+
+    // タイトル画面用：期限がある つぎの1歩に「あと○にち」をつける
+    function titleDue(due) {
+      if (!due) return '';
+      const d = dueInfo(due);
+      return ' <span class="due ' + d.cls + '">（' + d.text + '）</span>';
     }
     document.getElementById('type').addEventListener('change', updateDueBox);
 
@@ -1140,7 +1299,7 @@
         + 'けいけんち <span class="gold">' + s.gained + '</span> ポイントと '
         + '<span class="gold">' + s.gained + 'G</span> を てにいれた！';
       if (s.bonus > 0) {
-        text += '<br><span class="streak">れんぞく ' + s.streak + 'にち！ ボーナス +' + s.bonus + '</span>';
+        text += '<br><span class="streak">れんぞく ' + s.streak + (s.streakUnit || 'にち') + '！ ボーナス +' + s.bonus + '</span>';
       }
       if (s.goalCleared) {
         text += '<br><span class="gold">★ メインクエスト「' + esc(s.goalCleared) + '」 クリア！ ボーナス +500</span>';
@@ -1237,6 +1396,8 @@
       server().withSuccessHandler(function (s) {
         state = s;
         render();
+        const h2 = s.habits.find(function (x) { return x.id === id; });
+        s.streakUnit = h2 ? h2.unit : 'にち';
         if (s.gained) victoryMsg(habit ? habit.name : '', s, before, undoBtn('habit', id));
       }).completeHabit(id);
     }
@@ -1347,7 +1508,8 @@
       server().withSuccessHandler(function (s) {
         state = s;
         render();
-      }).addStep(goalId, name, document.getElementById('steppos-' + goalId).value);
+      }).addStep(goalId, name, document.getElementById('steppos-' + goalId).value,
+        (document.getElementById('stepdue-' + goalId) || {}).value || '');
     }
 
     function deleteStep(id, btn) {
