@@ -159,6 +159,31 @@
     .freq-edit { padding: 4px 0 8px; }
     .step-due { margin-left: 6px; }
 
+    /* 1日の記録 */
+    .day-nav { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+    .day-nav input { flex: 1; margin: 0; min-width: 0; }
+    .day-nav button { flex-shrink: 0; }
+    .day-sum { font-size: 13px; color: #aaa; margin-bottom: 6px; }
+    .tl { border-left: 2px solid #444; margin-left: 46px; }
+    .tl-row { position: relative; display: flex; gap: 8px; align-items: baseline; padding: 4px 0 4px 10px; font-size: 14px; }
+    .tl-time { position: absolute; left: -56px; width: 46px; text-align: right; color: #8cf; font-size: 12px; }
+    .tl-row::before { content: ''; position: absolute; left: -6px; top: 10px; width: 8px; height: 8px; background: #000; border: 2px solid #8cf; }
+    .tl-row.ev::before { border-color: #8cf; background: #246; }
+    .tl-row.dn::before { border-color: #3c6; background: #3c6; }
+    .tl-row.dn .tl-time { color: #3c6; }
+    .tl-body { flex: 1; word-break: break-all; }
+    .tl-sub { color: #888; font-size: 12px; }
+    .tl-xp { color: #ff0; font-size: 12px; white-space: nowrap; }
+    .tl-now { position: relative; color: #f93; font-size: 12px; padding: 2px 0 2px 10px; }
+    .tl-now::before { content: ''; position: absolute; left: -7px; top: 8px; width: 12px; height: 2px; background: #f93; }
+    .tl-allday { font-size: 14px; padding: 2px 0; }
+    .plan-add { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .plan-add input[type="time"] { color-scheme: dark; flex: 1 1 90px; margin: 0; }
+    .plan-add input[type="text"] { flex: 3 1 160px; margin: 0; }
+    #diary { width: 100%; min-height: 60px; font-family: inherit; font-size: 16px; background: #000; color: #fff;
+      border: 2px solid #fff; padding: 8px; box-sizing: border-box; }
+    .diary-saved { color: #3c6; font-size: 12px; }
+
     /* きろく と ゴミばこ */
     .hist summary { cursor: pointer; color: #8cf; font-size: 14px; margin: 6px 0; }
     .hist-kind { color: #888; font-size: 12px; }
@@ -196,8 +221,8 @@
     /* スマホ：1列。列の箱は無視して、ウィンドウをこの順番で並べる */
     .layout { display: flex; flex-direction: column; }
     .col { display: contents; }
-    .w-status { order: 1; } .w-goals { order: 2; } .w-new { order: 3; } .w-habits { order: 4; }
-    .w-tasks { order: 5; } .w-review { order: 6; } .w-rewards { order: 7; } .w-history { order: 8; }
+    .w-status { order: 1; } .w-day { order: 2; } .w-goals { order: 3; } .w-new { order: 4; } .w-habits { order: 5; }
+    .w-tasks { order: 6; } .w-review { order: 7; } .w-rewards { order: 8; } .w-history { order: 9; }
 
     /* タブレット・小さめのパソコン：2列（ショップは下） */
     @media (min-width: 900px) {
@@ -400,6 +425,30 @@
         </div>
       </div>
       <div class="col col-c">
+        <!-- 1日の記録（予定・やったこと・ひとこと日記） -->
+        <div class="win w-day">
+          <div class="win-title">1日の記録</div>
+          <div class="day-nav">
+            <button onclick="moveDay(-1)" title="前の日">◀</button>
+            <input type="date" id="dayDate" onchange="loadDay(this.value)">
+            <button onclick="moveDay(1)" title="次の日">▶</button>
+            <button class="link-btn" onclick="loadDay(state.today)">今日</button>
+          </div>
+          <div id="day"><div class="loading">読み込み中…</div></div>
+          <details class="hist">
+            <summary>＋ 予定を追加</summary>
+            <div class="plan-add">
+              <input type="time" id="planStart" aria-label="始まり">
+              <input type="time" id="planEnd" aria-label="終わり">
+              <input type="text" id="planTitle" maxlength="100" placeholder="内容（例：授業）">
+              <button onclick="addPlan(this)">追加</button>
+            </div>
+          </details>
+          <div class="due-label" style="margin-top: 10px;">ひとこと日記 <span class="diary-saved" id="diarySaved"></span></div>
+          <textarea id="diary" maxlength="1000" placeholder="今日はどんな日だった？"></textarea>
+          <div style="text-align: right; margin-top: 6px;"><button onclick="saveDiary(this)">保存</button></div>
+        </div>
+
         <!-- この1週間のふりかえり -->
         <div class="win w-review">
           <div class="win-title">この1週間の振り返り　<span class="rv-range" id="rvRange"></span></div>
@@ -698,6 +747,7 @@
 
     // 画面を今のデータで描き直す
     function render() {
+      refreshDaySoon();
       const info = levelInfo(state.totalXp);
       document.getElementById('lv').textContent = info.level;
       document.getElementById('cur').textContent = info.current;
@@ -1154,7 +1204,135 @@
       server().withSuccessHandler(function (s) {
         state = s;
         render();
+        loadDay(dayDate || s.today);
       }).getState();
+    }
+
+    // ---------- 1日の記録 ----------
+    let day = null;
+    let dayDate = '';
+
+    function loadDay(date) {
+      if (!date) return;
+      dayDate = date;
+      document.getElementById('dayDate').value = date;
+      server().withSuccessHandler(function (d) {
+        if (d.date !== dayDate) return; // 読み込み中に別の日に切り替えた
+        day = d;
+        renderDay();
+      }).getDay(date);
+    }
+
+    function moveDay(n) {
+      if (!dayDate) return;
+      loadDay(addDays(dayDate, n));
+    }
+
+    // クエストを倒したりしたあと、今日を見ているなら記録も読み直す
+    let dayTimer = null;
+    function refreshDaySoon() {
+      if (!day || day.date !== day.today) return;
+      clearTimeout(dayTimer);
+      dayTimer = setTimeout(function () { loadDay(dayDate); }, 800);
+    }
+
+    const KIND_ICON = { 'クエスト': '⚔', 'メインクエスト': '★', '習慣': '🔁', 'ご褒美': '🎁' };
+
+    function renderDay() {
+      const el = document.getElementById('day');
+      const d = day;
+      const isToday = d.date === d.today;
+      let html = '';
+      if (!d.calendarOk) {
+        html += '<div class="small" style="color: #f93; margin-bottom: 6px;">Googleカレンダーの予定はまだ読めません（Apps Scriptで「allowCalendar」を1回実行して許可すると出ます）</div>';
+      }
+      html += '<div class="day-sum">やったこと ' + d.done.length + '件・経験値 +' + d.xp
+        + (isToday ? '' : '　（' + (+d.date.slice(5, 7)) + '/' + (+d.date.slice(8, 10)) + '）') + '</div>';
+
+      d.events.filter(function (e) { return e.allDay; }).forEach(function (e) {
+        html += '<div class="tl-allday">📅 終日：' + esc(e.title) + '</div>';
+      });
+
+      // 予定とやったことを、時刻の順に1本の流れにする
+      const items = [];
+      d.events.filter(function (e) { return !e.allDay; }).forEach(function (e) {
+        items.push({ time: e.start, type: 'ev', e: e });
+      });
+      d.done.forEach(function (x) { items.push({ time: x.time, type: 'dn', x: x }); });
+      items.sort(function (a, b) {
+        if (a.time !== b.time) return a.time < b.time ? -1 : 1;
+        return a.type === b.type ? 0 : (a.type === 'ev' ? -1 : 1);
+      });
+
+      let rows = '';
+      let nowShown = !isToday;
+      const nowRow = '<div class="tl-now">いま ' + d.now + '</div>';
+      items.forEach(function (it) {
+        if (!nowShown && it.time > d.now) { rows += nowRow; nowShown = true; }
+        if (it.type === 'ev') {
+          const e = it.e;
+          rows += '<div class="tl-row ev"><span class="tl-time">' + e.start + '</span>'
+            + '<span class="tl-body">' + esc(e.title)
+            + '<br><span class="tl-sub">' + (e.end ? e.start + '〜' + e.end : e.start + '〜')
+            + (e.location ? '・' + esc(e.location) : '') + '・' + esc(e.source) + '</span></span>'
+            + (e.id ? '<button class="del" onclick="deletePlan(\'' + e.id + '\', this)" title="消す">✕</button>' : '')
+            + '</div>';
+        } else {
+          const x = it.x;
+          rows += '<div class="tl-row dn"><span class="tl-time">' + x.time + '</span>'
+            + '<span class="tl-body">' + (KIND_ICON[x.kind] || '・') + ' ' + esc(x.name)
+            + '<br><span class="tl-sub">' + esc(x.kind) + (x.sub ? '・' + esc(x.sub) : '')
+            + (x.kind === 'ご褒美' ? 'を買った' : 'を倒した') + '</span></span>'
+            + '<span class="tl-xp">' + (x.xp >= 0 ? '+' + x.xp : x.xp + 'G') + '</span>'
+            + '</div>';
+        }
+      });
+      if (!nowShown) rows += nowRow;
+      html += items.length || isToday
+        ? '<div class="tl">' + rows + '</div>'
+        : '<div class="empty">この日の記録はありません</div>';
+      el.innerHTML = html;
+
+      // 日記（書いている途中なら上書きしない）
+      const box = document.getElementById('diary');
+      if (document.activeElement !== box) box.value = d.diary || '';
+      box.placeholder = isToday ? '今日はどんな日だった？' : 'この日はどんな日だった？';
+      document.getElementById('diarySaved').textContent = '';
+    }
+
+    function saveDiary(btn) {
+      btn.disabled = true;
+      const text = document.getElementById('diary').value;
+      server().withSuccessHandler(function (d) {
+        btn.disabled = false;
+        day = d;
+        document.getElementById('diary').blur();
+        renderDay();
+        document.getElementById('diarySaved').textContent = '保存しました';
+      }).saveDiary(dayDate, text);
+    }
+
+    function addPlan(btn) {
+      const start = document.getElementById('planStart').value;
+      const title = document.getElementById('planTitle').value.trim();
+      if (!start || !title) { showMsg('始まりの時刻と内容を入れてね'); return; }
+      btn.disabled = true;
+      server().withSuccessHandler(function (d) {
+        btn.disabled = false;
+        day = d;
+        document.getElementById('planStart').value = '';
+        document.getElementById('planEnd').value = '';
+        document.getElementById('planTitle').value = '';
+        renderDay();
+      }).addPlan(dayDate, start, document.getElementById('planEnd').value, title);
+    }
+
+    function deletePlan(id, btn) {
+      btn.disabled = true;
+      server().withSuccessHandler(function (d) {
+        day = d;
+        renderDay();
+      }).deletePlan(id);
     }
 
     function addTask() {
