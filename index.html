@@ -131,6 +131,23 @@
     .goal-tools button { white-space: nowrap; }
     .danger { border-color: #844; color: #c88; font-size: 13px; padding: 4px 8px; margin-top: 6px; }
     .add-goal summary { cursor: pointer; color: #8cf; font-size: 14px; margin-top: 8px; }
+
+    /* 数字の目標カウンター */
+    .cnt { border-bottom: 1px dashed #333; padding: 8px 0; }
+    .cnt:last-child { border-bottom: none; }
+    .cnt-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .cnt-num { font-size: 20px; color: #ff0; white-space: nowrap; }
+    .cnt-num .small { font-size: 13px; color: #8cf; }
+    .cnt.reached .gbar > div { background: #ff0; }
+    .cnt .gbar > div { background: #3c6; }
+    .cnt-sub { font-size: 12px; color: #aaa; }
+    .cnt-sub .ok { color: #3c6; } .cnt-sub .late { color: #f93; }
+    .cnt-btns { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+    .cnt-btns .plus { flex: 1; font-size: 18px; padding: 8px; }
+    .cnt-btns .minus { min-width: 44px; padding: 8px; }
+    .cnt-form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+    .cnt-form input, .cnt-form select { margin: 0; min-width: 0; }
+    .cnt-form .wide { grid-column: 1 / -1; }
     /* 期限 */
     input[type="date"] { color-scheme: dark; min-height: 42px; }
     .due-label { color: #aaa; font-size: 13px; margin: 0 0 4px; }
@@ -244,7 +261,7 @@
     /* スマホ：1列。列の箱は無視して、ウィンドウをこの順番で並べる */
     .layout { display: flex; flex-direction: column; }
     .col { display: contents; }
-    .w-status { order: 1; } .w-prop { order: 2; } .w-goals { order: 3; } .w-new { order: 4; } .w-habits { order: 5; }
+    .w-status { order: 1; } .w-prop { order: 2; } .w-goals { order: 3; } .w-count { order: 3; } .w-new { order: 4; } .w-habits { order: 5; }
     .w-tasks { order: 6; } .w-review { order: 7; } .w-rewards { order: 8; } .w-history { order: 9; }
 
     /* タブレット・小さめのパソコン：2列（ショップは下） */
@@ -452,6 +469,16 @@
               <input id="goalNote" type="text" maxlength="200" placeholder="期限・メモ（なくてもOK）" style="margin: 0;">
               <button id="goalBtn" onclick="addGoal()">追加</button>
             </div>
+          </details>
+        </div>
+
+        <!-- 数字の目標カウンター -->
+        <div class="win w-count">
+          <div class="win-title">数字の目標　<span class="small">（＋1するたびに +5）</span></div>
+          <div id="counters"><div class="loading">読み込み中…</div></div>
+          <details class="add-goal" id="cntAdd">
+            <summary>＋ 新しいカウンター</summary>
+            <div id="cntNew"></div>
           </details>
         </div>
 
@@ -869,6 +896,7 @@
       }
 
       renderProposals();
+      renderCounters();
       renderCal();
       renderReview();
       renderHistory();
@@ -1011,6 +1039,13 @@
         + (r.quests.length
           ? r.quests.map(function (q) { return '<div class="rv-item">' + esc(q.name) + '</div>'; }).join('')
           : '<div class="small">まだないよ</div>');
+
+      if ((r.counts || []).length) {
+        html += '<div class="rv-h">数えたもの</div>'
+          + r.counts.map(function (c) {
+            return '<div class="rv-habit"><span>' + esc(c.name) + '</span><span class="gold">+' + c.n + esc(c.unit) + '</span></div>';
+          }).join('');
+      }
 
       if (r.habits.length) {
         html += '<div class="rv-h">習慣</div>'
@@ -1258,6 +1293,117 @@
       }).getState();
     }
 
+    // ---------- 数字の目標カウンター ----------
+    let editingCounter = '';
+
+    function counterForm(prefix, c) {
+      c = c || { name: '', target: '', unit: '回', period: '累計', goalId: '' };
+      const goalOpts = '<option value="">（目標とつなげない）</option>' + state.goals.map(function (g) {
+        return '<option value="' + g.id + '"' + (g.id === c.goalId ? ' selected' : '') + '>' + esc(g.name) + '</option>';
+      }).join('');
+      return '<div class="cnt-form">'
+        + '<input class="wide" id="' + prefix + 'Name" type="text" maxlength="60" placeholder="数えるもの（例：イベント参加回数）" value="' + esc(c.name) + '">'
+        + '<input id="' + prefix + 'Target" type="number" min="0" inputmode="numeric" placeholder="目標の数（0でなし）" value="' + (c.target || '') + '">'
+        + '<input id="' + prefix + 'Unit" type="text" maxlength="4" placeholder="単位（回・人）" value="' + esc(c.unit) + '">'
+        + '<select id="' + prefix + 'Period"><option value="累計"' + (c.period === '月' ? '' : ' selected') + '>ずっと足していく</option>'
+        + '<option value="月"' + (c.period === '月' ? ' selected' : '') + '>毎月0にもどす</option></select>'
+        + '<select id="' + prefix + 'Goal">' + goalOpts + '</select>'
+        + '</div>';
+    }
+
+    function readCounterForm(prefix) {
+      return {
+        name: document.getElementById(prefix + 'Name').value.trim(),
+        target: Math.max(0, Math.floor(Number(document.getElementById(prefix + 'Target').value) || 0)),
+        unit: document.getElementById(prefix + 'Unit').value.trim() || '回',
+        period: document.getElementById(prefix + 'Period').value,
+        goalId: document.getElementById(prefix + 'Goal').value,
+      };
+    }
+
+    function renderCounters() {
+      const list = state.counters || [];
+      const el = document.getElementById('counters');
+      el.innerHTML = list.length ? list.map(function (c) {
+        const pct = c.target ? Math.min(100, Math.round(c.value / c.target * 100)) : 0;
+        const subs = [c.period === '月' ? '今月' : '累計'];
+        if (c.reached) subs.push('<span class="ok">★ 達成！</span>');
+        else if (c.target) subs.push('あと' + (c.target - c.value) + esc(c.unit));
+        if (c.pace === '順調') subs.push('<span class="ok">ペース順調</span>');
+        if (c.pace === '遅れ') subs.push('<span class="late">ペース遅れ（今日までの目安 ' + c.expected + esc(c.unit) + '）</span>');
+        if (c.period === '月') subs.push('先月 ' + c.lastMonth + esc(c.unit));
+        if (c.today > 0) subs.push('今日 +' + c.today);
+        if (c.goal) subs.push('［' + esc(c.goal) + '］');
+        let html = '<div class="cnt' + (c.reached ? ' reached' : '') + '">'
+          + '<div class="cnt-head"><span class="goal-name">' + esc(c.name) + '</span>'
+          + '<span class="cnt-num">' + c.value + (c.target ? '<span class="small"> / ' + c.target + '</span>' : '') + '<span class="small">' + esc(c.unit) + '</span></span></div>'
+          + (c.target ? '<div class="gbar"><div style="width: ' + pct + '%"></div></div>' : '')
+          + '<div class="cnt-sub">' + subs.join('・') + '</div>'
+          + '<div class="cnt-btns">'
+          + '<button class="minus" onclick="countCounter(\'' + c.id + '\', -1, this)"' + (c.value > 0 ? '' : ' disabled') + ' title="1つ取り消す">−</button>'
+          + '<button class="plus" onclick="countCounter(\'' + c.id + '\', 1, this)">＋1</button>'
+          + '<button class="link-btn" onclick="editCounter(\'' + (editingCounter === c.id ? '' : c.id) + '\')" title="変える">✎</button>'
+          + '<button class="del" onclick="deleteCounter(\'' + c.id + '\', this)" title="消す">✕</button>'
+          + '</div>';
+        if (editingCounter === c.id) {
+          html += counterForm('ce', c) + '<div class="row" style="margin-top: 6px;">'
+            + '<button onclick="saveCounter(\'' + c.id + '\', this)">保存</button>'
+            + '<button onclick="editCounter(\'\')">やめる</button></div>';
+        }
+        return html + '</div>';
+      }).join('') : '<div class="empty">数で決まる目標を数えよう（例：イベント参加 5回）</div>';
+
+      // 追加フォーム（入力中は作り直さない）
+      const box = document.getElementById('cntNew');
+      if (!box.contains(document.activeElement)) {
+        box.innerHTML = counterForm('cn') + '<div class="row" style="margin-top: 6px;"><button id="cntBtn" onclick="addCounter(this)">追加</button></div>';
+      }
+    }
+
+    function countCounter(id, delta, btn) {
+      btn.disabled = true;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        render();
+        const r = s.counted;
+        if (r && r.cleared) showMsg('★ 目標達成！<br>「' + esc(r.name) + '」' + r.value + esc(r.unit || '') + '<br><span class="small">ボーナス +' + r.gained + '</span>');
+      }).countCounter(id, delta);
+    }
+
+    function editCounter(id) {
+      editingCounter = id;
+      renderCounters();
+    }
+
+    function saveCounter(id, btn) {
+      const f = readCounterForm('ce');
+      btn.disabled = true;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        editingCounter = '';
+        render();
+      }).editCounter(id, f.name, f.target, f.unit, f.period, f.goalId);
+    }
+
+    function addCounter(btn) {
+      const f = readCounterForm('cn');
+      if (!f.name) { showMsg('数えるものの名前を入れてね'); return; }
+      btn.disabled = true;
+      document.activeElement && document.activeElement.blur && document.activeElement.blur();
+      server().withSuccessHandler(function (s) {
+        state = s;
+        document.getElementById('cntNew').innerHTML = '';
+        document.getElementById('cntAdd').open = false;
+        render();
+        showMsg('カウンター「' + esc(f.name) + '」を置いた！');
+      }).addCounter(f.name, f.target, f.unit, f.period, f.goalId);
+    }
+
+    function deleteCounter(id, btn) {
+      btn.disabled = true;
+      server().withSuccessHandler(afterTrash).deleteCounter(id);
+    }
+
     // ---------- 提案（MuseやClaudeから） ----------
     function renderProposals() {
       const list = state.proposals || [];
@@ -1357,7 +1503,7 @@
       dayTimer = setTimeout(function () { loadDay(dayDate); }, 800);
     }
 
-    const KIND_ICON = { 'クエスト': '⚔', 'メインクエスト': '★', '習慣': '🔁', 'ご褒美': '🎁' };
+    const KIND_ICON = { 'クエスト': '⚔', 'メインクエスト': '★', '習慣': '🔁', 'ご褒美': '🎁', 'カウンター': '🔢' };
 
     function renderDay() {
       const el = document.getElementById('day');
@@ -1408,7 +1554,7 @@
           rows += '<div class="tl-row dn"><span class="tl-time">' + x.time + '</span>'
             + '<span class="tl-body">' + (KIND_ICON[x.kind] || '・') + ' ' + esc(x.name)
             + '<br><span class="tl-sub">' + esc(x.kind) + (x.sub ? '・' + esc(x.sub) : '')
-            + (x.kind === 'ご褒美' ? 'を買った' : 'を倒した') + '</span></span>'
+            + (x.verb || (x.kind === 'ご褒美' ? 'を買った' : 'を倒した')) + '</span></span>'
             + '<span class="tl-xp">' + (x.xp >= 0 ? '+' + x.xp : x.xp + 'G') + '</span>'
             + '</div>';
         }
@@ -1658,7 +1804,7 @@
       })[fn](id);
     }
 
-    const KIND_LABEL = { task: 'クエスト', habit: '習慣', reward: 'ご褒美', step: 'ステップ', goal: '目標' };
+    const KIND_LABEL = { task: 'クエスト', habit: '習慣', reward: 'ご褒美', step: 'ステップ', goal: '目標', counter: 'カウンター' };
 
     function renderHistory() {
       const done = state.done || [];
