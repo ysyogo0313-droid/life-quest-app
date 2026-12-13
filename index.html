@@ -231,6 +231,10 @@
     #diary { width: 100%; min-height: 60px; font-family: inherit; font-size: 16px; background: #000; color: #fff;
       border: 2px solid #fff; padding: 8px; box-sizing: border-box; }
     .diary-saved { color: #3c6; font-size: 12px; }
+    .talk { border: 2px solid #8cf; border-radius: 8px; padding: 6px 10px; margin: 6px 24px 6px 0; font-size: 14px; word-break: break-all; }
+    .talk.claude { border-color: #c9f; margin: 6px 0 6px 24px; }
+    .talk-from { font-size: 12px; color: #8cf; }
+    .talk.claude .talk-from { color: #c9f; }
 
     /* きろく と ゴミばこ */
     .hist summary { cursor: pointer; color: #8cf; font-size: 14px; margin: 6px 0; }
@@ -1652,6 +1656,14 @@
       html += items.length || isToday
         ? '<div class="tl">' + rows + '</div>'
         : '<div class="empty">この日の記録はありません</div>';
+      if ((d.talk || []).length) {
+        html += '<div class="due-label" style="margin-top: 12px;">MuseとClaudeの会話</div>'
+          + d.talk.map(function (t) {
+            const claude = t.from === 'Claude';
+            return '<div class="talk' + (claude ? ' claude' : '') + '"><div class="talk-from">' + (claude ? '🧠 Claude' : '💬 ' + esc(t.from)) + '　' + t.time + '</div>'
+              + esc(t.text).replace(/\n/g, '<br>') + '</div>';
+          }).join('');
+      }
       el.innerHTML = html;
 
       // 日記（書いている途中なら上書きしない）
