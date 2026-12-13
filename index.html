@@ -148,6 +148,14 @@
     .cnt-form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
     .cnt-form input, .cnt-form select { margin: 0; min-width: 0; }
     .cnt-form .wide { grid-column: 1 / -1; }
+    .scnt { display: flex; align-items: center; gap: 6px; margin: 2px 0 6px; }
+    .scnt .gbar { flex: 1; margin: 0; }
+    .scnt-num { color: #ff0; font-size: 14px; white-space: nowrap; }
+    .scnt .plus { padding: 4px 12px; }
+    .scnt .minus { padding: 4px 8px; }
+    .scnt-add { font-size: 12px; }
+    .scnt-form { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 4px 0 8px; font-size: 13px; }
+    .scnt-form input { width: 70px; margin: 0; }
     /* 期限 */
     input[type="date"] { color-scheme: dark; min-height: 42px; }
     .due-label { color: #aaa; font-size: 13px; margin: 0 0 4px; }
@@ -261,7 +269,7 @@
     /* スマホ：1列。列の箱は無視して、ウィンドウをこの順番で並べる */
     .layout { display: flex; flex-direction: column; }
     .col { display: contents; }
-    .w-status { order: 1; } .w-prop { order: 2; } .w-goals { order: 3; } .w-count { order: 3; } .w-new { order: 4; } .w-habits { order: 5; }
+    .w-status { order: 1; } .w-prop { order: 2; } .w-goals { order: 3; } .w-count { order: 6; } .w-new { order: 4; } .w-habits { order: 5; }
     .w-tasks { order: 6; } .w-review { order: 7; } .w-rewards { order: 8; } .w-history { order: 9; }
 
     /* タブレット・小さめのパソコン：2列（ショップは下） */
@@ -472,20 +480,20 @@
           </details>
         </div>
 
-        <!-- 数字の目標カウンター -->
+        <!-- やることリスト -->
+        <div class="win w-tasks">
+          <div class="win-title">普通のクエスト</div>
+          <div id="list"><div class="loading">読み込み中…</div></div>
+        </div>
+
+        <!-- 数字の目標カウンター（メインクエスト以外） -->
         <div class="win w-count">
-          <div class="win-title">数字の目標　<span class="small">（＋1するたびに +5）</span></div>
+          <div class="win-title">ほかの数字の目標　<span class="small">（＋1するたびに +5）</span></div>
           <div id="counters"><div class="loading">読み込み中…</div></div>
           <details class="add-goal" id="cntAdd">
             <summary>＋ 新しいカウンター</summary>
             <div id="cntNew"></div>
           </details>
-        </div>
-
-        <!-- やることリスト -->
-        <div class="win w-tasks">
-          <div class="win-title">普通のクエスト</div>
-          <div id="list"><div class="loading">読み込み中…</div></div>
         </div>
       </div>
       <div class="col col-c">
@@ -1077,8 +1085,10 @@
         html += '<div class="task' + (d.cls === 'over' ? ' over' : '') + '"><span class="next-label">次：</span>'
           + '<span class="name">' + esc(next.name)
           + '<span class="due-wrap"><button class="due ' + d.cls + '" onclick="editStepDue(\'' + next.id + '\')" title="期限を変える">' + d.text + '</button></span></span>'
+          + stepCountLink(next)
           + '<span class="xp">+100</span>'
           + '<button onclick="completeStep(\'' + next.id + '\', this)">倒す</button></div>'
+          + stepCounterHtml(next)
           + stepDueEditor(next);
       } else if (total > 0) {
         html += '<div class="gold">★ メインクエスト クリア！</div>';
@@ -1095,11 +1105,14 @@
             const d = dueInfo(s.due);
             dueHtml = '<button class="due step-due ' + d.cls + '" onclick="editStepDue(\'' + s.id + '\')" title="期限を変える">' + (s.due ? d.text : '📅') + '</button>';
           }
-          return '<div class="task"><span class="name ' + cls + '">' + esc(s.name) + '</span>'
+          const isNext = next && s.id === next.id;
+          return '<div class="task"><span class="name ' + cls + '">' + esc(s.name)
+            + '</span>'
+            + (isNext || s.done ? '' : stepCountLink(s))
             + dueHtml
             + (s.done ? '' : '<button class="del" onclick="deleteStep(\'' + s.id + '\', this)" title="消す">✕</button>')
             + '</div>'
-            + (s.done || (next && s.id === next.id) ? '' : stepDueEditor(s));
+            + (s.done || isNext ? '' : (s.counter ? stepCounterHtml(s) : stepCounterForm(s)) + stepDueEditor(s));
         }).join('') + '</div>'
           + '<div class="goal-tools">'
           + '<input id="step-' + g.id + '" type="text" maxlength="100" placeholder="ステップを追加">'
@@ -1293,6 +1306,80 @@
       }).getState();
     }
 
+    // ---------- メインクエストのステップのカウンター ----------
+    let editingStepCounter = '';
+
+    // ステップの名前から「5回」「30人」などを読みとる（「いま7個」は今の数）
+    function guessCount(name) {
+      const t = String(name).replace(/[０-９]/g, function (ch) { return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); });
+      const m = t.match(/(\d+)\s*(回|人|個|件|冊|日|か月|ヶ月|カ月|本|社|時間|週|枚|点|km|キロ)(?!目)/);
+      const now = t.match(/(?:いま|今|現在)\s*(\d+)/);
+      return { target: m ? Number(m[1]) : 0, unit: m ? m[2] : '', start: now ? Number(now[1]) : 0 };
+    }
+
+    // 数字を含むステップに「🔢」ボタン（カウンターがついていれば ✎ で直す）
+    function stepCountLink(s) {
+      if (s.done) return '';
+      if (!s.counter && !guessCount(s.name).target) return '';
+      return '<button class="link-btn scnt-add" onclick="editStepCounter(\'' + (editingStepCounter === s.id ? '' : s.id) + '\')" title="'
+        + (s.counter ? 'カウンターを直す' : '数えられるようにする') + '">' + (s.counter ? '✎' : '🔢 数える') + '</button>';
+    }
+
+    function stepCounterHtml(s) {
+      const c = s.counter;
+      if (!c) return stepCounterForm(s);
+      const pct = c.target ? Math.min(100, Math.round(c.value / c.target * 100)) : 0;
+      return '<div class="scnt">'
+        + '<span class="scnt-num">' + c.value + ' / ' + c.target + esc(c.unit) + '</span>'
+        + '<div class="gbar"><div style="width: ' + pct + '%"></div></div>'
+        + '<button class="minus" onclick="countCounter(\'' + c.id + '\', -1, this)"' + (c.value > 0 ? '' : ' disabled') + ' title="1つ取り消す">−</button>'
+        + '<button class="plus" onclick="countCounter(\'' + c.id + '\', 1, this)">＋1</button>'
+        + '</div>' + stepCounterForm(s);
+    }
+
+    function stepCounterForm(s) {
+      if (editingStepCounter !== s.id) return '';
+      const g = s.counter || guessCount(s.name);
+      return '<div class="scnt-form">目標 <input type="number" min="1" inputmode="numeric" id="scT-' + s.id + '" value="' + (g.target || '') + '">'
+        + '単位 <input type="text" maxlength="4" id="scU-' + s.id + '" value="' + esc(g.unit || '回') + '">'
+        + (s.counter ? '' : 'いま <input type="number" min="0" inputmode="numeric" id="scS-' + s.id + '" value="' + (g.start || 0) + '">')
+        + '<button onclick="saveStepCounter(\'' + s.id + '\', this)">' + (s.counter ? '保存' : 'カウンターをつける') + '</button>'
+        + (s.counter ? '<button class="link-btn" onclick="removeStepCounter(\'' + s.counter.id + '\', this)">外す</button>' : '')
+        + '<button class="link-btn" onclick="editStepCounter(\'\')">やめる</button></div>';
+    }
+
+    function editStepCounter(id) {
+      editingStepCounter = id;
+      if (id) {
+        const g = state.goals.find(function (x) { return x.steps.some(function (st) { return st.id === id; }); });
+        const nx = g && g.steps.find(function (st) { return !st.done; });
+        if (g && (!nx || nx.id !== id)) openGoals[g.id] = true;
+      }
+      render();
+    }
+
+    function saveStepCounter(id, btn) {
+      const target = Math.floor(Number(document.getElementById('scT-' + id).value) || 0);
+      if (!(target > 0)) { showMsg('目標の数を1以上で入れてね'); return; }
+      const unit = document.getElementById('scU-' + id).value.trim() || '回';
+      const startEl = document.getElementById('scS-' + id);
+      btn.disabled = true;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        editingStepCounter = '';
+        render();
+      }).attachStepCounter(id, target, unit, startEl ? Math.floor(Number(startEl.value) || 0) : 0);
+    }
+
+    function removeStepCounter(counterId, btn) {
+      btn.disabled = true;
+      server().withSuccessHandler(function (s) {
+        state = s;
+        editingStepCounter = '';
+        render();
+      }).deleteCounter(counterId);
+    }
+
     // ---------- 数字の目標カウンター ----------
     let editingCounter = '';
 
@@ -1351,7 +1438,7 @@
             + '<button onclick="editCounter(\'\')">やめる</button></div>';
         }
         return html + '</div>';
-      }).join('') : '<div class="empty">数で決まる目標を数えよう（例：イベント参加 5回）</div>';
+      }).join('') : '<div class="empty">メインクエストの数字（「5回参加する」など）はステップの中で数えられるよ。それ以外で数えたいものはここに</div>';
 
       // 追加フォーム（入力中は作り直さない）
       const box = document.getElementById('cntNew');
@@ -1366,7 +1453,9 @@
         state = s;
         render();
         const r = s.counted;
-        if (r && r.cleared) showMsg('★ 目標達成！<br>「' + esc(r.name) + '」' + r.value + esc(r.unit || '') + '<br><span class="small">ボーナス +' + r.gained + '</span>');
+        if (r && r.goalCleared) showMsg('★★ メインクエスト クリア！<br>「' + esc(r.goalCleared) + '」<br><span class="small">+' + r.gained + '</span>');
+        else if (r && r.stepCleared) showMsg('★ ' + r.value + esc(r.unit || '') + 'に到達！<br>「' + esc(r.stepCleared) + '」を倒した<br><span class="small">+' + r.gained + '</span>');
+        else if (r && r.cleared) showMsg('★ 目標達成！<br>「' + esc(r.name) + '」' + r.value + esc(r.unit || '') + '<br><span class="small">ボーナス +' + r.gained + '</span>');
       }).countCounter(id, delta);
     }
 
